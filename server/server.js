@@ -6,13 +6,15 @@
 // ======================================================================
 const { exec } = require("node:child_process");
 const config = require("./config");
-const { isNew, DB_FILE } = require("./db");
+const { db, isNew, DB_FILE } = require("./db");
 const { seedDatabase } = require("./seed");
 const { createApp } = require("./app");
 const { useSmtp, checkSmtp } = require("./mailer");
 const { upgradeDemoForum } = require("./seed-forum-media");
 
-if (isNew) {
+// CSDL mới, hoặc CSDL đã có file nhưng chưa có tài khoản nào (ví dụ lần chạy trước bị dừng
+// giữa chừng sau khi tạo file) → nạp dữ liệu mẫu. Không dựa riêng vào "file mới tạo".
+if (isNew || db.prepare("SELECT COUNT(*) AS n FROM users").get().n === 0) {
   seedDatabase();
   console.log("Đã tạo CSDL mới kèm dữ liệu mẫu:", DB_FILE);
 }

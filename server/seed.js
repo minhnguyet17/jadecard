@@ -332,7 +332,7 @@ module.exports = { seedDatabase, DEMO_PASSWORD };
 
 // Chạy trực tiếp: npm run db:reset
 if (require.main === module) {
-  if (!isNew) {
+  if (!isNew && db.prepare("SELECT COUNT(*) AS n FROM users").get().n > 0) {
     console.log("CSDL đã có dữ liệu. Muốn tạo lại từ đầu: dừng server rồi chạy  npm run db:reset");
   } else {
     seedDatabase();

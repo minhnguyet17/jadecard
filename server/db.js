@@ -6,6 +6,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { DatabaseSync } = require("node:sqlite");
+const { migrate } = require("./migrate");
 
 const ROOT = path.join(__dirname, "..");
 
@@ -22,6 +23,7 @@ function openDatabase(file) {
   db.exec("PRAGMA foreign_keys = ON;"); // bật kiểm tra khóa ngoại (SQLite mặc định tắt)
   db.exec("PRAGMA journal_mode = WAL;"); // ghi an toàn hơn khi có nhiều yêu cầu cùng lúc
   db.exec(fs.readFileSync(path.join(__dirname, "schema.sql"), "utf8"));
+  migrate(db); // CSDL tạo từ phiên bản cũ: thêm cột / nâng cấp bảng còn thiếu
   return { db, isNew };
 }
 

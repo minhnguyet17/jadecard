@@ -282,12 +282,17 @@ CREATE TABLE IF NOT EXISTS orders (
   phone          TEXT NOT NULL,
   delivery       TEXT NOT NULL CHECK (delivery IN ('ship', 'pickup')),
   address        TEXT NOT NULL DEFAULT '',
-  payment        TEXT NOT NULL CHECK (payment IN ('cod', 'transfer')),
-  payment_status TEXT NOT NULL DEFAULT 'unpaid',
+  payment        TEXT NOT NULL CHECK (payment IN ('cod', 'transfer', 'vnpay')),
+  payment_status TEXT NOT NULL DEFAULT 'unpaid',   -- unpaid | paid
+  paid_at        TEXT,                             -- lúc ghi nhận đã thanh toán (VNPay / Admin bấm "Đã nhận tiền")
   status         TEXT NOT NULL DEFAULT 'pending',
-  subtotal       INTEGER NOT NULL,
+  subtotal       INTEGER NOT NULL,                 -- tổng tiền hàng trước giảm giá
+  voucher_id     INTEGER REFERENCES vouchers(id),
+  voucher_code   TEXT,                             -- mã khách đã nhập (giữ lại kể cả khi voucher bị sửa sau này)
+  discount       INTEGER NOT NULL DEFAULT 0,       -- tiền giảm nhờ voucher
+  ship_region    TEXT NOT NULL DEFAULT '',         -- hcm | other | '' (nhận tại cửa hàng) → quyết định phí ship
   shipping_fee   INTEGER NOT NULL,
-  total          INTEGER NOT NULL,
+  total          INTEGER NOT NULL,                 -- = subtotal - discount + shipping_fee
   stock_deducted INTEGER NOT NULL DEFAULT 0, -- đã trừ kho chưa (để hoàn kho đúng một lần)
   admin_note     TEXT NOT NULL DEFAULT '',
   created_at     TEXT NOT NULL,
@@ -299,7 +304,7 @@ CREATE TABLE IF NOT EXISTS order_items (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   order_id   INTEGER NOT NULL REFERENCES orders(id),
   kind       TEXT NOT NULL CHECK (kind IN ('product', 'listing')),
-  product_id INTEGER,                        -- sản phẩm của shop (js/data/products.js)
+  product_id INTEGER,                        -- sản phẩm của shop (bảng products)
   listing_id INTEGER REFERENCES listings(id),-- hoặc tin ký gửi (số lượng luôn = 1)
   name       TEXT NOT NULL,
   image      TEXT NOT NULL,
@@ -307,10 +312,57 @@ CREATE TABLE IF NOT EXISTS order_items (
   quantity   INTEGER NOT NULL
 );
 
--- Tồn kho sản phẩm của shop. Lần đầu lấy từ js/data/products.js, sau đó trừ / hoàn khi xác nhận / hủy đơn.
+-- Tồn kho sản phẩm của shop. Lần đầu lấy từ dữ liệu mẫu (server/seed-products.js),
+-- sau đó trừ / hoàn khi xác nhận / hủy đơn, hoặc Admin sửa trong trang Sản phẩm.
 CREATE TABLE IF NOT EXISTS product_stock (
   product_id INTEGER PRIMARY KEY,
   stock      INTEGER NOT NULL
+);
+
+-- ---------------------------------------------------------------------
+-- DANH MỤC SẢN PHẨM (Admin quản lý: Category, Nhóm sản phẩm, Product)
+-- Trước đây sản phẩm nằm trong file js/data/products.js. Nay lưu ở CSDL để Admin
+-- thêm / sửa / ẩn được; đường dẫn js/data/products.js do server sinh ra từ các bảng này.
+-- ---------------------------------------------------------------------
+
+-- Danh mục: "Thẻ lẻ", "Hàng nguyên hộp"...
+CREATE TABLE IF NOT EXISTS categories (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  name        TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  kind        TEXT NOT NULL DEFAULT 'sealed' CHECK (kind IN ('single', 'sealed')), -- single = thẻ lẻ (có số thẻ, tình trạng...)
+  description TEXT NOT NULL DEFAULT '',
+  sort_order  INTEGER NOT NULL DEFAULT 0,
+  created_at  TEXT NOT NULL
+);
+
+-- Nhóm sản phẩm = bộ thẻ (set), ví dụ "Surging Sparks" (mã TCGdex sv08).
+-- Một bộ có cả thẻ lẻ lẫn pack / box; diễn đàn dùng mã bộ để nối hashtag với sản phẩm.
+CREATE TABLE IF NOT EXISTS card_sets (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  code       TEXT NOT NULL UNIQUE COLLATE NOCASE, -- mã bộ trên TCGdex
+  name       TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS products (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  name          TEXT NOT NULL,
+  category_id   INTEGER NOT NULL REFERENCES categories(id),
+  set_id        INTEGER REFERENCES card_sets(id),
+  price         INTEGER NOT NULL CHECK (price > 0),       -- giá bán hiện tại
+  compare_price INTEGER,                                  -- giá gốc; lớn hơn price nghĩa là đang giảm giá
+  image         TEXT NOT NULL,
+  description   TEXT NOT NULL DEFAULT '',
+  card_id       TEXT,                                     -- thẻ lẻ: mã thẻ trên TCGdex
+  number        TEXT,
+  rarity        TEXT,
+  variant       TEXT,
+  language      TEXT NOT NULL DEFAULT 'Tiếng Anh',
+  condition     TEXT CHECK (condition IS NULL OR condition IN ('NM', 'LP', 'MP', 'HP')),
+  market_usd    REAL,                                     -- giá tham khảo TCGplayer (USD)
+  active        INTEGER NOT NULL DEFAULT 1,               -- 0 = đang ẩn (không bán, không hiện)
+  created_at    TEXT NOT NULL,
+  updated_at    TEXT NOT NULL
 );
 
 -- Đánh giá người bán (F56): mỗi dòng đơn có tin ký gửi chỉ đánh giá một lần
@@ -326,8 +378,81 @@ CREATE TABLE IF NOT EXISTS seller_reviews (
   created_at    TEXT NOT NULL
 );
 
+-- ---------------------------------------------------------------------
+-- VOUCHER / KHUYẾN MÃI (bổ sung 12/2026)
+-- ---------------------------------------------------------------------
+
+-- Mã giảm giá. Chỉ giảm trên tiền SẢN PHẨM CỦA SHOP (không áp dụng cho thẻ ký gửi,
+-- vì tiền thẻ ký gửi thuộc về người bán). Số lần đã dùng = số đơn chưa hủy có voucher_id này.
+CREATE TABLE IF NOT EXISTS vouchers (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  code           TEXT NOT NULL UNIQUE COLLATE NOCASE,   -- khách gõ hoa / thường đều được
+  description    TEXT NOT NULL DEFAULT '',
+  type           TEXT NOT NULL CHECK (type IN ('percent', 'fixed')),
+  value          INTEGER NOT NULL CHECK (value > 0),    -- % (1–90) hoặc số tiền
+  max_discount   INTEGER,                               -- trần tiền giảm cho loại %
+  min_order      INTEGER NOT NULL DEFAULT 0,            -- đơn (tiền hàng của shop) tối thiểu
+  starts_at      TEXT NOT NULL,
+  ends_at        TEXT NOT NULL,
+  usage_limit    INTEGER,                               -- tổng số lần dùng (NULL = không giới hạn)
+  per_user_limit INTEGER NOT NULL DEFAULT 1,            -- mỗi tài khoản dùng tối đa
+  audience       TEXT NOT NULL DEFAULT 'all' CHECK (audience IN ('all', 'new')), -- new = chỉ khách chưa từng đặt đơn
+  active         INTEGER NOT NULL DEFAULT 1,
+  created_at     TEXT NOT NULL
+);
+
+-- Sự kiện / banner khuyến mãi trên slider trang chủ (Admin quản lý)
+CREATE TABLE IF NOT EXISTS promotions (
+  id          INTEGER PRIMARY KEY AUTOINCREMENT,
+  title       TEXT NOT NULL,
+  subtitle    TEXT NOT NULL DEFAULT '',
+  image       TEXT NOT NULL,
+  link        TEXT NOT NULL DEFAULT 'products.html',  -- chỉ cho phép trang .html của website
+  voucher_code TEXT,                                  -- mã hiện kèm banner (không bắt buộc)
+  starts_at   TEXT NOT NULL,
+  ends_at     TEXT NOT NULL,
+  sort_order  INTEGER NOT NULL DEFAULT 0,
+  active      INTEGER NOT NULL DEFAULT 1,
+  created_at  TEXT NOT NULL
+);
+
+-- Đánh giá sản phẩm của shop: chỉ người đã mua (đơn hoàn thành) mới đánh giá, mỗi sản phẩm 1 lần
+CREATE TABLE IF NOT EXISTS product_reviews (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER NOT NULL REFERENCES products(id),
+  user_id    INTEGER NOT NULL REFERENCES users(id),
+  order_id   INTEGER NOT NULL REFERENCES orders(id),
+  stars      INTEGER NOT NULL CHECK (stars BETWEEN 1 AND 5),
+  comment    TEXT NOT NULL DEFAULT '',
+  hidden     INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  UNIQUE (product_id, user_id)
+);
+
+-- ---------------------------------------------------------------------
+-- GIAO DỊCH THANH TOÁN ONLINE (VNPay sandbox)
+-- Mỗi lần khách bấm "Thanh toán VNPay" tạo một dòng (mã giao dịch txn_ref riêng),
+-- kết quả VNPay trả về (return URL / IPN) được ghi vào dòng đó.
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS payment_transactions (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  order_id       INTEGER NOT NULL REFERENCES orders(id),
+  provider       TEXT NOT NULL DEFAULT 'vnpay',
+  txn_ref        TEXT NOT NULL UNIQUE,             -- vnp_TxnRef gửi sang VNPay
+  amount         INTEGER NOT NULL,                 -- số tiền (VND) tại lúc tạo giao dịch
+  status         TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'success', 'failed')),
+  response_code  TEXT,                             -- vnp_ResponseCode ("00" = thành công, "24" = khách hủy...)
+  transaction_no TEXT,                             -- vnp_TransactionNo (mã giao dịch phía VNPay)
+  bank_code      TEXT,
+  pay_date       TEXT,                             -- vnp_PayDate (yyyyMMddHHmmss, giờ VN)
+  created_at     TEXT NOT NULL,
+  updated_at     TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_listings_status ON listings(status, created_at);
 CREATE INDEX IF NOT EXISTS idx_listings_seller ON listings(seller_id);
 CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
 CREATE INDEX IF NOT EXISTS idx_collection_user ON collection_items(user_id, list);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_threads_listing ON threads(listing_id) WHERE listing_id IS NOT NULL; -- mỗi tin gắn tối đa 1 topic (F50)
+CREATE INDEX IF NOT EXISTS idx_reviews_product ON product_reviews(product_id);
+CREATE INDEX IF NOT EXISTS idx_payments_order ON payment_transactions(order_id);
