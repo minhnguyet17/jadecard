@@ -1,0 +1,33 @@
+# Cấu hình deploy lên Render (render.com) bằng "Blueprint": New + → Blueprint → chọn repo này.
+# Gói miễn phí: ổ đĩa KHÔNG lưu bền — CSDL SQLite và ảnh tải lên bị xóa mỗi lần server khởi động
+# lại (server tự nạp lại dữ liệu mẫu). Muốn giữ dữ liệu: nâng gói và gắn Persistent Disk vào
+# /var/data rồi đặt DB_FILE=/var/data/jadecard.db, UPLOAD_DIR=/var/data/uploads.
+services:
+  - type: web
+    name: jadecard
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node server/server.js # css/style.css đã biên dịch sẵn trong repo
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true # Render tự tạo chuỗi bí mật ngẫu nhiên
+      - key: OPEN_BROWSER
+        value: "0"
+      - key: VNPAY_TMN_CODE
+        sync: false # nhập tay trên trang Render (không đưa khóa lên GitHub)
+      - key: VNPAY_HASH_SECRET
+        sync: false
+      - key: VNPAY_RETURN_URL
+        sync: false # https://<tên-dịch-vụ>.onrender.com/api/payments/vnpay/return
+      # Gửi OTP qua Gmail. Ở chế độ production server KHÔNG hiện mã OTP trên trang (bảo mật),
+      # nên thiếu 3 biến này thì khách mới không đăng ký được (tài khoản mẫu vẫn đăng nhập bình thường).
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false

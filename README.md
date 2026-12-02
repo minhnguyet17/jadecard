@@ -31,11 +31,14 @@ JadeCard thu mua thẻ hiếm, kiểm định, rồi đăng bán lại dưới d
 
 | Nhóm | Chức năng |
 |---|---|
-| Mua hàng | Danh sách và chi tiết sản phẩm (hàng nguyên hộp và thẻ lẻ), tìm kiếm và lọc, giỏ hàng, đặt hàng, theo dõi đơn |
+| Mua hàng | Danh sách và chi tiết sản phẩm (hàng nguyên hộp và thẻ lẻ), tìm kiếm, 7 thuộc tính lọc, 8 cách sắp xếp, sản phẩm liên quan, đánh giá sản phẩm, giỏ hàng có gợi ý mua kèm, đặt hàng, theo dõi đơn |
+| Khuyến mãi | Voucher (kiểm tra tồn tại, thời hạn, đối tượng, đơn tối thiểu, số lượt, mức giảm), flash sale có hạn chót, slider sự kiện trên trang chủ |
+| Thanh toán, giao hàng | COD, chuyển khoản, **VNPay sandbox** (module do sinh viên cài đặt, xem [docs/huong-dan-vnpay.md](docs/huong-dan-vnpay.md)); phí ship theo khu vực, miễn phí từ 1.000.000 ₫ |
+| Khách hàng | Tài khoản của tôi (SĐT, địa chỉ mặc định, đổi mật khẩu), sản phẩm đã mua / đã xem, đơn hàng, bộ sưu tập (wishlist "Đang săn") |
 | **Check thẻ (USP)** | Chụp hoặc tải ảnh thẻ → OCR → chọn đúng thẻ và biến thể → xem giá tham khảo quốc tế quy đổi VND và giá thu mua dự kiến |
 | **Bộ sưu tập** | Tab *Đang có* (tổng giá tham khảo), tab *Đang săn* (báo khi shop có hàng), lưu trên trình duyệt |
 | **Bán thẻ cho shop** | Gửi yêu cầu thu mua (mỗi yêu cầu một thẻ), theo dõi trạng thái; kiểm định, chốt giá và trả tiền tại cửa hàng |
-| Quản trị | Quản lý sản phẩm, đơn hàng, yêu cầu thu mua (kiểm tra online → giao dịch tại quầy → nhập kho thẻ lẻ), cấu hình tỉ giá và % thu mua |
+| Quản trị | Dashboard (doanh thu, số đơn, bán chạy, chờ giao, số khách), CRUD sản phẩm / danh mục / nhóm sản phẩm (bộ thẻ), người dùng, đơn hàng, voucher, banner khuyến mãi, kiểm định và tất toán ký gửi |
 
 Chi tiết xem tại [REQUIREMENTS.md](REQUIREMENTS.md).
 
@@ -92,7 +95,13 @@ jadecard-tcg-shop/
 ├── new-listing.html      Đăng tin ký gửi 4 bước (F43)
 ├── my-listings.html      Tin ký gửi của tôi: trạng thái, rút tin, trả lời trả giá (F48, F55)
 ├── collection.html       Bộ sưu tập Đang có / Đang săn, cài đặt riêng tư (F13, F14, F27)
-├── orders.html           Đơn hàng của tôi + đánh giá người bán (F07, F56)
+├── orders.html           Đơn hàng của tôi + đánh giá người bán (F07, F56), nút Thanh toán VNPay
+├── account.html          Tài khoản của tôi: SĐT, địa chỉ mặc định, đổi mật khẩu, đã mua, đã xem
+├── payment-result.html   Kết quả thanh toán VNPay (hỏi lại server trạng thái thật của đơn)
+├── admin.html            Admin: Dashboard (KPI, biểu đồ doanh thu, bán chạy, chờ giao, sắp hết hàng)
+├── admin-products.html   Admin: sản phẩm (thêm / sửa / ẩn / xóa, giá khuyến mãi, flash sale), danh mục, bộ thẻ
+├── admin-users.html      Admin: người dùng (đổi vai trò, khóa tài khoản)
+├── admin-vouchers.html   Admin: voucher và banner slider trang chủ
 ├── admin-consignments.html  Admin: kiểm định tại quầy, tất toán (F44, F49)
 ├── admin-orders.html     Admin: xác nhận / giao / hoàn thành / hủy đơn, trừ và hoàn kho (F20)
 ├── moderation.html       Mod + Admin: báo cáo bài vi phạm (F42)
@@ -100,14 +109,28 @@ jadecard-tcg-shop/
 │   ├── server.js           Điểm khởi động (npm start)
 │   ├── app.js              Gắn API + phục vụ web tĩnh (chỉ mở css/, js/, images/, uploads/ và các trang .html)
 │   ├── schema.sql          Các bảng CSDL
+│   ├── migrate.js          Nâng cấp CSDL cũ (thêm cột, dựng lại bảng orders) mỗi lần khởi động, không mất dữ liệu
+│   ├── seed-products.js    Dữ liệu mẫu 2 danh mục, 8 bộ thẻ, 15 sản phẩm (nạp khi bảng products trống)
+│   ├── seed-promo.js       Dữ liệu mẫu 4 voucher, 3 banner, 2 sản phẩm flash sale
 │   ├── seed.js             Dữ liệu mẫu (thành viên, forum, topic, like)
 │   ├── seed-shop.js        Dữ liệu mẫu ký gửi, đơn hàng, bộ sưu tập, trả giá, đánh giá, topic Mua bán
-│   ├── routes/             API: auth, forum, moderation, users, collection, listings, orders, admin
+│   ├── routes/             API: auth, forum, moderation, users, collection, listings, orders, admin, admin-catalog,
+│   │                       admin-users (người dùng + dashboard), admin-promo (voucher, banner), shop (banner, đánh giá
+│   │                       sản phẩm), account, payments (VNPay)
+│   ├── checkout.js         Tính tiền đơn (một nơi duy nhất): tiền hàng, giảm giá voucher, phí ship theo khu vực, tổng
+│   ├── vouchers.js         Kiểm tra voucher (6 điều kiện) và tính tiền giảm
+│   ├── vnpay.js            VNPay: ký HMAC-SHA512, tạo URL thanh toán, kiểm tra chữ ký (SINH VIÊN CÀI ĐẶT)
+│   ├── payments.js         Tạo giao dịch; xử lý kết quả return / IPN (hàm handleVnpayResult: SINH VIÊN CÀI ĐẶT)
+│   ├── csrf.js             Chống CSRF: mã trong cookie + header X-CSRF-Token, kiểm tra Origin
 │   ├── consign.js          Quy tắc ký gửi: hoa hồng 8% (tối thiểu 20.000 ₫), hạn 7 / 60 ngày, trả giá 48 giờ, giữ 24 giờ
 │   ├── orders.js           Nghiệp vụ đơn: xác nhận trừ kho, hủy hoàn kho đúng một lần
-│   ├── products.js         Đọc js/data/products.js để lấy giá thật khi đặt hàng; tồn kho trong bảng product_stock
+│   ├── products.js         Sản phẩm từ CSDL (giá hiện hành có tính flash sale, điểm đánh giá, số đã bán); sinh file
+│   │                       js/data/products.js cho giao diện. Tồn kho trong bảng product_stock
 │   └── db.js, session.js, otp.js, mailer.js, uploads.js, cards.js, ranks.js, validate.js, errors.js, users.js, config.js
-├── tests/api.test.js     30 ca kiểm thử API tự động (npm test)
+├── tests/api.test.js     43 ca kiểm thử API tự động (npm test)
+├── tests/payment.test.js 7 ca kiểm thử VNPay (PAY-01 → PAY-07), đánh dấu "todo" tới khi sinh viên cài đặt xong
+├── render.yaml           Cấu hình deploy lên Render (xem docs/huong-dan-vnpay.md, mục 9)
+├── CHANGELOG.md          Thay đổi lớn sau khi chốt phạm vi và tác động
 ├── scripts/sync-layout.js Chép header + footer của index.html sang mọi trang (npm run sync:layout)
 ├── data/                 CSDL + ảnh tải lên (tự tạo, KHÔNG đưa lên GitHub)
 ├── .env.example          Mẫu cấu hình (sao chép thành .env; .env KHÔNG đưa lên GitHub)
@@ -120,14 +143,15 @@ jadecard-tcg-shop/
 │   └── pages/              Phần riêng của từng trang
 ├── css/style.css         CSS đã biên dịch từ scss/ (KHÔNG sửa tay)
 ├── js/
-│   ├── data/products.js    Dữ liệu 15 sản phẩm dùng chung
+│   ├── (data/products.js)  KHÔNG có file thật: server sinh từ CSDL tại đường dẫn này (mảng `products` dùng chung)
 │   ├── utils.js            formatVND(), findProductById()
 │   ├── cart.js             Giỏ hàng + localStorage + số trên biểu tượng giỏ
-│   ├── product-card.js     createProductCard(): thẻ sản phẩm dùng chung (trang chủ + danh sách)
-│   ├── home.js             Trang chủ: lưới sản phẩm, tồn kho, thanh mua nhanh
+│   ├── product-card.js     createProductCard() (giá giảm, % giảm, flash sale, sao), sản phẩm đã xem, đồng hồ đếm ngược
+│   ├── home.js             Trang chủ: slider sự kiện, flash sale, bán chạy, đã xem, lưới sản phẩm, thanh mua nhanh
 │   ├── products-page.js    renderProducts(), tìm kiếm / lọc / sắp xếp
 │   ├── product-detail.js   Đọc ?id= bằng URLSearchParams, thêm vào giỏ
-│   ├── cart-page.js        Tăng / giảm / xóa, thành tiền, tổng tiền
+│   ├── cart-page.js        Tăng / giảm / xóa, voucher, phí ship theo khu vực (server tính), mua kèm, đặt hàng, VNPay
+│   ├── admin-nav.js        Thanh tab chung của khu quản trị
 │   ├── hero-3d.js          Thẻ 3D bằng three.js
 │   ├── api.js              Gọi API server, người đang đăng nhập (getCurrentUser)
 │   ├── community-ui.js     Avatar, tag chức vụ, thời gian, nội dung bài viết an toàn (chống XSS), phân trang
@@ -183,7 +207,21 @@ jadecard-tcg-shop/
 | Hashtag thẻ / bộ pack trong bài viết (nút "Gắn thẻ / bộ", tra TCGdex), link + thẻ mời mua nếu shop có bán, trang `tag.html`; ảnh chụp cho bài mẫu | (mở rộng F37, F38) | API-31 |
 | Gửi OTP qua Gmail thật (thư HTML, `npm run mail:test`); chế độ chạy thử hiện mã trên trang | F31, F33 | API-32 |
 
-**Chưa làm (giai đoạn sau):** Check thẻ bằng ảnh / OCR (F08) và màn hình Check thẻ đầy đủ (F09–F12; phần tra thẻ thủ công + giá tham khảo đã có trong ô chọn thẻ), yêu cầu bán thẻ cho shop (F17–F18, F21), quản lý sản phẩm (F19), màn hình cấu hình giá (F22).
+**Bổ sung 12/2026 (theo quy định đồ án môn Phát triển ứng dụng TMĐT, cần chạy server):**
+
+| Chức năng | Minh chứng |
+|---|---|
+| Sản phẩm, danh mục, nhóm sản phẩm (bộ thẻ) lưu trong CSDL; Admin thêm / sửa / ẩn / xóa, tải ảnh | API-33, API-34 |
+| Admin: Dashboard (tổng doanh thu, số đơn, bán chạy, chờ giao, số khách, biểu đồ doanh thu 7/14/30 ngày), quản lý người dùng | API-35 |
+| Chống CSRF (mã double-submit + kiểm tra Origin); vá lỗi XSS khi Admin sửa được tên sản phẩm | API-36 |
+| Phí ship theo khu vực (TP.HCM 20.000 ₫, tỉnh khác 35.000 ₫, miễn phí từ 1.000.000 ₫) | API-37 |
+| Voucher: 6 điều kiện kiểm tra, chỉ giảm hàng của shop, hủy đơn trả lại lượt; Admin quản lý voucher và banner | API-38, API-39 |
+| Flash sale: giảm giá có hạn chót, hết hạn tự về giá gốc; slider sự kiện, mục Flash sale, Bán chạy, Đã xem trên trang chủ | API-40 |
+| Đánh giá sản phẩm 1–5 sao (chỉ người đã nhận hàng), sản phẩm liên quan, 7 bộ lọc + 8 cách sắp xếp, gợi ý mua kèm ở giỏ | API-41 |
+| Tài khoản của tôi: SĐT / địa chỉ mặc định (tự điền khi đặt hàng), đổi mật khẩu (đăng xuất thiết bị khác) | API-42 |
+| Khung thanh toán VNPay: bảng giao dịch, API create / return / IPN, trang kết quả, thanh toán lại; Admin chỉ xác nhận đơn VNPay đã trả tiền | API-43, PAY-01 → PAY-07 |
+
+**Chưa làm (giai đoạn sau):** Check thẻ bằng ảnh / OCR (F08) và màn hình Check thẻ đầy đủ (F09–F12; phần tra thẻ thủ công + giá tham khảo đã có trong ô chọn thẻ), yêu cầu bán thẻ cho shop (F17–F18, F21), màn hình cấu hình giá (F22).
 
 ### Cách mở và chạy
 
@@ -193,7 +231,11 @@ Cần **Node.js 22.13 trở lên** (kiểm tra bằng `node -v`) và Internet đ
 2. Chạy `npm start`. Lệnh này biên dịch SCSS, khởi động server và mở `http://localhost:5500`. Lần đầu chạy, server tự tạo `data/jadecard.db` kèm dữ liệu mẫu. Bấm Ctrl+C để tắt.
 3. Muốn xóa hết dữ liệu và tạo lại dữ liệu mẫu: tắt server rồi chạy `npm run db:reset`.
 
-Các trang cửa hàng (trang chủ, sản phẩm, giỏ hàng...) vẫn mở được bằng cách nhấp đúp file `.html`. Tài khoản và diễn đàn **bắt buộc chạy server**; mở trực tiếp thì trang báo "Không kết nối được máy chủ".
+**Từ 12/2026 mọi trang đều cần chạy server** (dữ liệu sản phẩm nằm trong CSDL; `js/data/products.js` do server sinh ra). Mở file `.html` trực tiếp sẽ không có sản phẩm.
+
+**Mã giảm giá mẫu** (thời hạn tính từ lúc tạo CSDL): `JADE10` giảm 10% (tối đa 100.000 ₫, đơn từ 300.000 ₫) · `NEWBIE50K` giảm 50.000 ₫ cho đơn đầu tiên · `SPARKS15` giảm 15% (tối đa 300.000 ₫, đơn từ 1.000.000 ₫, 20 lượt) · `BLACKFRIDAY` đã hết hạn (để thử lỗi).
+
+**Thanh toán VNPay:** điền `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET` vào `.env` (đăng ký sandbox miễn phí) và cài đặt phần lõi theo [docs/huong-dan-vnpay.md](docs/huong-dan-vnpay.md). Chưa cấu hình thì đơn VNPay vẫn tạo được, trang báo "chưa thanh toán được" và có nút thanh toán lại.
 
 **Tài khoản mẫu** (mật khẩu chung `jadecard123`, dữ liệu mẫu, không phải người thật):
 
@@ -209,7 +251,7 @@ Các trang cửa hàng (trang chủ, sản phẩm, giỏ hàng...) vẫn mở đ
 
 Dữ liệu mẫu có sẵn để thử: 8 tin ký gửi (KG-0006 đang **Chờ kiểm định** để Admin thử kiểm định; KG-0008 đã bán, đơn hoàn thành, đang **chờ tất toán**), đơn DH-00003 của PikaFan **chờ xác nhận**, một đề nghị trả giá của Huy_Collector cho KG-0001 (Son_Grail trả lời ở "Tin ký gửi của tôi"; mật khẩu Huy là `jadecard123`), một báo cáo bài đang chờ Mod. Đăng nhập Admin rồi mở menu avatar → **Quản trị**.
 
-**Đã có CSDL từ trước (đợt 1)?** Server tự tạo thêm bảng mới khi khởi động, nhưng dữ liệu mẫu ký gửi chỉ có khi tạo lại: tắt server, chạy `npm run db:reset`.
+**Đã có CSDL từ trước?** Server tự nâng cấp khi khởi động (`server/migrate.js`: thêm bảng / cột mới, dựng lại bảng `orders`, giữ nguyên dữ liệu) và tự nạp danh mục, voucher mẫu nếu còn trống. Dữ liệu mẫu ký gửi chỉ có khi tạo lại: tắt server, chạy `npm run db:reset`.
 
 **Gửi OTP:** khi chưa cấu hình Gmail, mã OTP được **in ra cửa sổ dòng lệnh** đang chạy `npm start` và **hiện ngay trên trang nhập mã** (khung vàng "Chế độ chạy thử"), nên máy nào cũng đăng ký thử được. Muốn gửi mail thật (khi demo): sao chép `.env.example` thành `.env`, điền `SMTP_USER` (Gmail) và `SMTP_PASS` (**Mật khẩu ứng dụng** 16 ký tự, không phải mật khẩu Gmail; cần bật xác minh 2 bước), đặt `SESSION_SECRET` là một chuỗi ngẫu nhiên dài, chạy `npm run mail:test` để gửi thư thử, rồi **khởi động lại server** (server chỉ đọc `.env` lúc khởi động). **Không đưa `.env` lên GitHub.**
 
@@ -224,20 +266,20 @@ Dữ liệu mẫu có sẵn để thử: 8 tin ký gửi (KG-0006 đang **Chờ 
 - **Giỏ hàng:** thêm vài sản phẩm, rồi xem DevTools → Application → Local Storage → khóa `cart`. Tải lại trang thì giỏ vẫn còn.
 - **Lỗi JavaScript:** DevTools → Console phải không có dòng màu đỏ.
 - Danh sách ca kiểm thử đầy đủ: [docs/test-report-buoi3.md](docs/test-report-buoi3.md).
-- **API (tài khoản, diễn đàn, ký gửi, đơn hàng, kiểm duyệt):** chạy `npm test` → 32 ca phải đạt. Bảng ca kiểm thử: [docs/test-report-cong-dong.md](docs/test-report-cong-dong.md).
+- **API:** chạy `npm test` → 43 ca phải đạt, 7 ca VNPay ở trạng thái `todo` cho tới khi phần lõi VNPay được cài đặt. Bảng ca kiểm thử: [docs/test-report-cong-dong.md](docs/test-report-cong-dong.md) và [docs/test-report-tmdt.md](docs/test-report-tmdt.md).
 
 ### Hạn chế hiện tại
 
-- Đặt hàng là bản tối giản (F05, F07, F20): COD / chuyển khoản xác nhận tay, chưa có thanh toán online; giỏ hàng chỉ lưu trên trình duyệt đang dùng.
-- Tồn kho hiển thị trên trang Sản phẩm vẫn đọc từ `js/data/products.js`; tồn kho thật khi đặt hàng nằm ở server (bảng `product_stock`). Chưa có trang quản lý sản phẩm (F19) để đồng bộ hai nơi.
+- Chuyển khoản vẫn xác nhận tay; VNPay chạy trên môi trường sandbox (thẻ test). Giỏ hàng chỉ lưu trên trình duyệt đang dùng; sản phẩm đã xem lưu trên trình duyệt.
+- Phí ship là bảng giá giả định theo khu vực, chưa gọi API hãng vận chuyển.
 - Tra thẻ và giá tham khảo cần Internet (TCGdex). TCGdex đôi khi trả lỗi tạm thời; trang tự thử lại một lần.
 - Tin / trả giá quá hạn được cập nhật ở đầu mỗi yêu cầu API (không có chương trình chạy ngầm), nên trạng thái đổi khi có người mở trang.
 - Thông tin chuyển khoản của shop chưa hiển thị trên web (shop gửi khi xác nhận đơn).
 - Chưa giới hạn số yêu cầu theo địa chỉ IP (chỉ giới hạn theo tài khoản: khóa đăng nhập, số lần nhập OTP, 60 giây gửi lại).
 - Từ 768px đến 1023px, menu chính chuyển thành hàng cuộn ngang (giống điện thoại); ô tìm kiếm trên header hiện từ 1280px. Menu chính theo bảng duyệt Stitch: Trang chủ · Sản phẩm · Ký gửi · Diễn đàn · Check thẻ; "Giới thiệu" và "Chính sách thu mua" chuyển xuống footer.
 - Trang Check thẻ mới là giao diện tĩnh với kết quả minh họa (chưa đọc ảnh bằng OCR).
-- Hashtag thẻ / bộ trong diễn đàn: thẻ mời mua đọc tồn kho từ `js/data/products.js`, chưa kiểm tra hết hàng.
-- Giá thẻ lẻ là dữ liệu mẫu, chốt theo giá TCGdex ngày 07/11/2026, chưa tự cập nhật.
+- Giá thẻ lẻ là dữ liệu mẫu (giá TCGdex ngày 07/11 và 30/11/2026, xem chú thích đầu `server/seed-products.js`), chưa tự cập nhật.
+- Đơn VNPay chưa trả tiền không tự hủy sau một thời gian (Admin hủy tay).
 - Cần Internet để tải font và three.js từ CDN.
 
 ## 7. Kế hoạch thực hiện

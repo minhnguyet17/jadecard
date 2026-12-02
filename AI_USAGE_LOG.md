@@ -387,3 +387,38 @@ Jade (chạy `npm run db:reset`, `npm start`, đi hết vòng: đăng tin bằng
 
 ### Người kiểm tra
 Jade (tạo Mật khẩu ứng dụng, chạy `npm run mail:test`, đăng ký tài khoản mới nhận OTP qua Gmail; mở topic có hashtag và bấm "Thêm vào giỏ" từ thẻ mời mua).
+
+---
+
+## Lần sử dụng 12: Rà soát theo quy định đồ án TMĐT, bổ sung chức năng bắt buộc, dựng khung VNPay
+
+### Công cụ
+Claude Code (Claude Opus 5.5, Anthropic), 30/11 – 02/12/2026.
+
+### Mục tiêu
+1. Clone repo về máy khác thì không chạy được → tìm nguyên nhân.
+2. Đối chiếu dự án với "Quy định đồ án nhóm – Phát triển ứng dụng TMĐT" (bản V2), bổ sung phần còn thiếu.
+3. Chia việc: sinh viên tự cài đặt module thanh toán VNPay; AI dựng khung, viết test và tài liệu hướng dẫn.
+
+### Prompt chính
+- "Clone dự án này xuống… cài đặt và chạy thử web"; "Đây là yêu cầu về bài nộp hãy đọc… JadeCard hiện tại đã full tính năng chưa, review thật kỹ"; "hãy thực hiện tất cả mọi thứ, sau đó đưa tôi 1 markdown hướng dẫn làm khâu thanh toán".
+
+### Kết quả đề xuất (AI viết code)
+- Lỗi `.gitignore` (`data/` bỏ qua cả `js/data/products.js`); dựng lại dữ liệu sản phẩm (ghi rõ phần dựng lại trong `server/seed-products.js`).
+- Sản phẩm vào CSDL; Admin: Dashboard, sản phẩm / danh mục / bộ thẻ, người dùng, voucher, banner.
+- Voucher (6 điều kiện), phí ship theo khu vực, flash sale, đánh giá sản phẩm, 7 bộ lọc, sản phẩm liên quan / đã xem / mua kèm, trang Tài khoản, chống CSRF, nâng cấp CSDL cũ (`server/migrate.js`), cấu hình deploy `render.yaml`.
+- Khung VNPay: bảng giao dịch, API create / return / IPN, giao diện; **phần lõi để trống (TODO) cho sinh viên**; 7 bài test PAY ở chế độ `todo`; hướng dẫn `docs/huong-dan-vnpay.md`.
+- 13 bài test API mới (API-33 → API-43, 43/43 đạt); báo cáo `docs/test-report-tmdt.md`; `CHANGELOG.md`.
+
+### Phản biện (các điểm AI tự phát hiện và sửa trong lúc làm)
+1. **AI gây lỗi XSS rồi tự phát hiện khi rà soát:** chuyển sản phẩm vào CSDL làm tên sản phẩm (Admin sửa được) bị chèn thẳng vào HTML. Đã thêm `escapeHtml()` và thử bằng sản phẩm có tên chứa mã độc.
+2. AI báo "đăng nhập được" trước khi thử thật; thực tế CSDL rỗng do lần chạy lỗi đầu tiên. Đã sửa logic nạp dữ liệu mẫu và kiểm chứng bằng đăng nhập thật.
+3. Bộ test VNPay được kiểm chứng bằng một bản cài đặt tham chiếu **chỉ dùng tạm** (không đưa vào dự án) để chắc chắn test đúng chuẩn VNPay, sau đó khôi phục file khung (so mã băm).
+4. Không ghi khống phần đóng góp: AI từ chối ghi trong báo cáo rằng sinh viên viết code do AI viết; thay vào đó sinh viên tự cài đặt module VNPay.
+
+### Quyết định của nhóm
+- Sinh viên tự cài đặt `server/vnpay.js` và `handleVnpayResult` theo hướng dẫn, commit bằng tài khoản của mình.
+- *(Sinh viên điền: các phần đã giữ / sửa / bỏ sau khi tự kiểm tra.)*
+
+### Người kiểm tra
+*(Sinh viên điền sau khi tự chạy `npm test`, đi hết luồng mua hàng có voucher và thanh toán VNPay sandbox.)*

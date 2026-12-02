@@ -10,7 +10,9 @@ Dự án do **một sinh viên** thực hiện, trình độ mới học lập t
 - Shop **chỉ bán Pokémon TCG**. Check thẻ chỉ hỗ trợ thẻ Pokémon **bản tiếng Anh**.
 - Thu mua **giữ đơn giản**: web chỉ nhận yêu cầu bán (mỗi yêu cầu một thẻ). Kiểm định, chốt giá và trả tiền diễn ra tại cửa hàng. Không làm gửi bưu điện hay thanh toán thu mua online.
 - Không tự thêm chức năng thuộc mục "Ngoài phạm vi" hoặc "Nâng cao" (thanh toán online, chatbot, P2P, escrow, nhắn tin riêng, theo dõi / thông báo, đăng nhập mạng xã hội...). Ký gửi chỉ theo mô hình **ký gửi tại cửa hàng** (v2.0): không giữ tiền online, không gửi bưu điện, không lưu số tài khoản của người bán.
-- **Đơn hàng:** giá và tồn kho luôn lấy ở server (`server/products.js` đọc `js/data/products.js`; tồn kho trong bảng `product_stock`), không tin giá trình duyệt gửi. Xác nhận đơn mới trừ kho; hủy đơn hoàn kho đúng một lần (`server/orders.js`).
+- **Đơn hàng:** giá và tồn kho luôn lấy ở server (bảng `products` + `product_stock`, xem `server/products.js`), không tin giá trình duyệt gửi. Mọi phép tính tiền (tiền hàng, voucher, phí ship, tổng) chỉ ở `server/checkout.js`, dùng chung cho xem trước và đặt hàng. Xác nhận đơn mới trừ kho; hủy đơn hoàn kho đúng một lần (`server/orders.js`).
+- **Bảo mật:** mọi POST/PUT/DELETE qua `apiRequest()` (tự gửi header `X-CSRF-Token`, xem `server/csrf.js`). Chữ từ dữ liệu chèn vào HTML phải qua `escapeHtml()` (Admin sửa được tên / mô tả sản phẩm). Thay đổi cấu trúc bảng cũ thì viết trong `server/migrate.js`, không bắt người dùng `db:reset`.
+- **VNPay:** `server/vnpay.js` và hàm `handleVnpayResult` trong `server/payments.js` là phần sinh viên tự cài đặt (docs/huong-dan-vnpay.md); không viết hộ phần này.
 - Tôn trọng phạm vi của từng buổi học:
   - **Buổi 2:** HTML5 và CSS (viết bằng SCSS, biên dịch ra `css/style.css`). Không viết JavaScript nghiệp vụ.
   - **Buổi 3:** JavaScript thuần và localStorage.
@@ -25,7 +27,7 @@ Dự án do **một sinh viên** thực hiện, trình độ mới học lập t
 - **Chống XSS:** server lưu chữ thuần; giao diện luôn đi qua `escapeHtml()` / `formatPostContent()` (`js/community-ui.js`) trước khi chèn HTML.
 - Header và footer được lặp lại giống hệt nhau ở mọi trang HTML. Chỉ sửa trong `index.html`, rồi chạy `npm run sync:layout` để chép sang mọi trang. Thẻ sản phẩm chỉ tạo bằng `createProductCard()` (`js/product-card.js`); nút nào có `data-add-id` sẽ tự thêm vào giỏ (xử lý chung trong `js/cart.js`). Nguồn dữ liệu thẻ và giá đã được duyệt là **TCGdex API** (`https://api.tcgdex.net/v2/en/...`). **Không dùng pokemontcg.io** vì dịch vụ đã ngừng phát triển.
 - Giữ mã nguồn dễ đọc và dễ bảo trì: tên biến bằng tiếng Anh, có ý nghĩa; mỗi hàm làm một việc; chú thích tiếng Việt ở những chỗ có nghiệp vụ (công thức giá, trạng thái).
-- Tách rõ: `css/`, `js/`, `js/data/`, `images/`. Dữ liệu tách khỏi logic hiển thị. Dữ liệu sản phẩm duy nhất ở `js/data/products.js`; giỏ hàng chỉ qua các hàm trong `js/cart.js` (khóa localStorage `cart`).
+- Tách rõ: `css/`, `js/`, `js/data/`, `images/`. Dữ liệu tách khỏi logic hiển thị. Dữ liệu sản phẩm duy nhất ở CSDL (bảng `products`); trình duyệt đọc mảng `products` từ `js/data/products.js` do server sinh ra (không có file thật); giỏ hàng chỉ qua các hàm trong `js/cart.js` (khóa localStorage `cart`).
 - Gom phần gọi API giá vào một chỗ (vd. `js/services/price-service.js`) để dễ đổi nguồn giá.
 - Không thay đổi kiến trúc lớn khi chưa được đồng ý.
 - Không tự ý xóa chức năng đang hoạt động.
