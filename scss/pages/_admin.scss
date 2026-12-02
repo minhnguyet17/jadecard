@@ -1,0 +1,528 @@
+// ======================================================================
+// KHU QUẢN TRỊ: thanh tab, bảng dữ liệu, hộp thoại sửa sản phẩm, dashboard
+// Trang: admin.html, admin-products.html, admin-users.html, admin-vouchers.html
+// (admin-orders.html và admin-consignments.html dùng thêm thanh tab ở đây)
+// Viết cho điện thoại trước; bảng rộng thì cuộn ngang bên trong khung, trang không bị tràn.
+// ======================================================================
+@use "../abstracts" as *;
+
+// Màu duy nhất cho mọi cột / thanh trong biểu đồ (đã kiểm tra độ tương phản trên nền tối)
+$chart-mark: #0ea5c6;
+
+// ---------- Thanh tab quản trị ----------
+.admin-nav {
+  display: flex;
+  gap: 0.25rem;
+  overflow-x: auto; // điện thoại: vuốt ngang, không xuống dòng
+  padding-bottom: 0.25rem;
+  border-bottom: 1px solid $line;
+  scrollbar-width: thin;
+
+  &__link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    flex-shrink: 0;
+    padding: 0.5rem 0.75rem;
+    border-radius: $radius;
+    @include font($fs-sm);
+    font-weight: 600;
+    color: $gray-400;
+    transition: color $ease, background-color $ease;
+
+    .icon {
+      font-size: 1.125rem;
+    }
+
+    &:hover {
+      color: $white;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    &.is-active {
+      color: $cyan-300;
+      background: rgba($cyan-400, 0.1);
+    }
+  }
+}
+
+// ---------- Thanh công cụ trên bảng: tìm kiếm, lọc, nút thêm ----------
+.admin-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+
+  .input {
+    flex: 1 1 14rem;
+  }
+
+  .select {
+    width: auto;
+    flex: 0 1 12rem;
+  }
+
+  &__count {
+    @include mono;
+    @include font($fs-xs);
+    color: $gray-500;
+  }
+
+  .btn {
+    margin-left: auto;
+  }
+}
+
+// ---------- Bảng dữ liệu ----------
+.admin-table-wrap {
+  overflow-x: auto;
+  border: 1px solid $line;
+  border-radius: $radius-lg;
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.admin-table {
+  width: 100%;
+  min-width: 44rem; // nhỏ hơn thì cuộn ngang trong khung
+  border-collapse: collapse;
+  @include font($fs-sm);
+
+  th {
+    text-align: left;
+    @include mono;
+    @include font($fs-xs);
+    color: $gray-500;
+    font-weight: 500;
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid $line;
+    white-space: nowrap;
+  }
+
+  td {
+    padding: 0.625rem 0.75rem;
+    border-bottom: 1px solid $line;
+    vertical-align: middle;
+    color: $gray-200;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  tbody tr:hover td {
+    background: rgba(255, 255, 255, 0.02);
+  }
+
+  // Sản phẩm đang ẩn / tài khoản bị khóa: mờ đi
+  tr.is-hidden td {
+    opacity: 0.55;
+  }
+
+  &__thumb {
+    width: 2.75rem;
+    height: 2.75rem;
+    object-fit: contain;
+    border-radius: $radius-sm;
+    background: $surface-high;
+  }
+
+  &__meta {
+    @include font($fs-xs);
+    color: $gray-500;
+    margin-top: 0.125rem;
+  }
+
+  &__num {
+    @include mono;
+    white-space: nowrap;
+  }
+
+  &__actions {
+    white-space: nowrap;
+    text-align: right;
+
+    .btn + .btn {
+      margin-left: 0.25rem;
+    }
+
+    .btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+  }
+
+  .empty-note {
+    text-align: center;
+    padding: 1.5rem;
+  }
+
+  // Cột tên (cột chứa <strong>) đủ rộng để tên sản phẩm / tài khoản không bị ép thành nhiều dòng
+  &__name {
+    min-width: 13rem;
+  }
+}
+
+.text-danger {
+  color: $red-300 !important;
+}
+
+.select--sm {
+  width: auto;
+  padding: 0.25rem 0.5rem;
+}
+
+// ---------- Form nhỏ một hàng (danh mục, bộ thẻ, voucher) ----------
+.admin-mini-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+
+  .input,
+  .select {
+    flex: 1 1 10rem;
+    width: auto;
+  }
+
+  input[type="number"] {
+    flex: 0 1 6rem;
+  }
+
+  .form-error {
+    flex-basis: 100%;
+
+    &:empty {
+      display: none;
+    }
+  }
+}
+
+// ---------- Hộp thoại thêm / sửa ----------
+.admin-dialog {
+  width: min(44rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 2rem);
+  padding: 0;
+  color: $text;
+  background: $surface;
+  border: 1px solid $line-strong;
+  border-radius: $radius-xl;
+
+  &::backdrop {
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+  }
+
+  &__title {
+    @include font($fs-xl);
+    font-weight: 800;
+    color: $white;
+    margin-bottom: 1rem;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+}
+
+.admin-form {
+  padding: 1.25rem;
+
+  &__grid {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: 1fr;
+
+    @include up(sm) {
+      grid-template-columns: 1fr 1fr;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+    }
+
+    // Thuộc tính hidden phải thắng display:flex ở trên
+    [hidden] {
+      display: none;
+    }
+  }
+
+  &__wide {
+    grid-column: 1 / -1;
+  }
+
+  &__image {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+
+    img {
+      width: 5rem;
+      height: 5rem;
+      flex-shrink: 0;
+      object-fit: contain;
+      border-radius: $radius;
+      background: $surface-high;
+    }
+
+    > div {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      flex: 1;
+      min-width: 0;
+    }
+
+    input[type="file"] {
+      @include font($fs-xs);
+      color: $gray-400;
+    }
+  }
+
+  textarea {
+    resize: vertical;
+  }
+
+  .form-error {
+    margin-top: 0.75rem;
+  }
+}
+
+// ---------- Dashboard ----------
+.dashboard {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: 1fr;
+
+  @include up(lg) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.kpi-grid {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  @include up(lg) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.kpi {
+  padding: 1rem;
+  border: 1px solid $line;
+  border-radius: $radius-lg;
+  background: rgba(255, 255, 255, 0.03);
+  min-width: 0;
+
+  &__label {
+    @include font($fs-sm);
+    color: $gray-400;
+  }
+
+  &__value {
+    @include font($fs-xl);
+    font-weight: 700;
+    color: $white;
+    margin-top: 0.25rem;
+    overflow-wrap: anywhere; // số tiền dài thì xuống dòng, không bị cắt
+
+    @include up(md) {
+      @include font($fs-3xl);
+    }
+  }
+
+  &__note {
+    @include font($fs-xs);
+    color: $gray-500;
+    margin-top: 0.25rem;
+  }
+}
+
+.dash-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1rem;
+  min-width: 0;
+
+  &--wide {
+    grid-column: 1 / -1;
+  }
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+
+  &__title {
+    @include font($fs-lg);
+    font-weight: 700;
+    color: $white;
+  }
+
+  &__sub {
+    @include font($fs-sm);
+    color: $gray-400;
+
+    strong {
+      color: $white;
+    }
+  }
+
+  .link-arrow {
+    margin-top: auto;
+    align-self: flex-start;
+  }
+}
+
+// Biểu đồ cột SVG
+.chart-wrap {
+  position: relative;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+
+  &__grid {
+    stroke: $line-strong;
+    stroke-width: 1;
+  }
+
+  &__tick {
+    fill: $gray-500;
+    font-family: $font-mono;
+    font-size: 11px;
+  }
+
+  &__bar {
+    fill: $chart-mark;
+  }
+
+  &__hit {
+    fill: transparent;
+    cursor: pointer;
+    outline: none;
+
+    &.is-hover {
+      fill: rgba(255, 255, 255, 0.05);
+    }
+  }
+}
+
+.chart-tip {
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
+  padding: 0.375rem 0.625rem;
+  @include font($fs-xs);
+  @include mono;
+  color: $white;
+  background: $surface-high;
+  border: 1px solid $line-strong;
+  border-radius: $radius;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+// Bảng số liệu dưới biểu đồ
+.dash-table {
+  @include font($fs-sm);
+  color: $gray-400;
+
+  summary {
+    cursor: pointer;
+    color: $cyan-300;
+  }
+
+  table {
+    width: 100%;
+    margin-top: 0.5rem;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    text-align: left;
+    padding: 0.25rem 0.5rem;
+    border-bottom: 1px solid $line;
+  }
+}
+
+// Thanh ngang: nhãn · thanh · giá trị
+.bar-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+
+  &__row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "label value"
+      "track track";
+    gap: 0.25rem 0.75rem;
+    align-items: center;
+  }
+
+  &__label {
+    grid-area: label;
+    @include font($fs-sm);
+    color: $gray-200;
+    @include truncate;
+  }
+
+  &__value {
+    grid-area: value;
+    @include mono;
+    @include font($fs-xs);
+    color: $gray-300;
+    white-space: nowrap;
+  }
+
+  &__track {
+    grid-area: track;
+    height: 0.5rem;
+  }
+
+  &__fill {
+    display: block;
+    height: 100%;
+    background: $chart-mark;
+    border-radius: 0 4px 4px 0; // vuông ở chân, bo ở đầu
+  }
+}
+
+.dash-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  @include font($fs-sm);
+  color: $gray-200;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    align-items: baseline;
+  }
+
+  &__meta {
+    margin-left: auto;
+    @include font($fs-xs);
+    color: $gray-500;
+  }
+}

@@ -18,7 +18,7 @@ function adminOrderHtml(order) {
   if (order.status === "shipping" || order.status === "ready") {
     actions.push('<button type="button" class="btn btn--primary btn--sm" data-action="advance" data-id="' + order.id + '">' + NEXT_STEP_LABEL[order.status] + "</button>");
   }
-  if (order.paymentStatus !== "paid" && order.status !== "cancelled") actions.push('<button type="button" class="btn btn--soft btn--sm" data-action="paid" data-id="' + order.id + '">Đã nhận tiền</button>');
+  if (order.paymentStatus !== "paid" && order.status !== "cancelled" && order.payment !== "vnpay") actions.push('<button type="button" class="btn btn--soft btn--sm" data-action="paid" data-id="' + order.id + '">Đã nhận tiền</button>');
   if (order.status !== "completed" && order.status !== "cancelled") actions.push('<button type="button" class="btn btn--soft btn--sm btn--danger" data-action="cancel" data-id="' + order.id + '">Hủy đơn</button>');
 
   return (
@@ -30,7 +30,8 @@ function adminOrderHtml(order) {
     '<dl class="order-card__customer">' +
     "<div><dt>Người nhận</dt><dd>" + escapeHtml(order.recipientName) + " · " + escapeHtml(order.phone) + "</dd></div>" +
     "<div><dt>Nhận hàng</dt><dd>" + (order.delivery === "ship" ? "Giao tới: " + escapeHtml(order.address) : "Nhận tại cửa hàng") + "</dd></div>" +
-    "<div><dt>Thanh toán</dt><dd>" + (order.payment === "cod" ? "COD" : "Chuyển khoản (nội dung: " + escapeHtml(order.code) + ")") + "</dd></div>" +
+    "<div><dt>Thanh toán</dt><dd>" + (order.payment === "cod" ? "COD" : order.payment === "vnpay" ? "VNPay" + (order.paidAt ? " · đã nhận lúc " + formatDateTime(order.paidAt) : " · chờ khách trả tiền") : "Chuyển khoản (nội dung: " + escapeHtml(order.code) + ")") + "</dd></div>" +
+    (order.discount ? "<div><dt>Voucher</dt><dd>" + escapeHtml(order.voucherCode) + " · giảm " + formatVND(order.discount) + "</dd></div>" : "") +
     "</dl>" +
     '<ul class="order-card__items">' +
     order.items

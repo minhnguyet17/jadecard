@@ -29,7 +29,8 @@ function renderAccountMenu(user) {
     "</button>" +
     '<div id="account-dropdown" class="account-menu__dropdown" hidden>' +
     '<p class="account-menu__head">' + escapeHtml(user.displayName) + "<br>" + rankTagsHtml(user) + "</p>" +
-    '<a href="' + profileUrl(user) + '"><span class="icon" aria-hidden="true">person</span> Hồ sơ của tôi</a>' +
+    '<a href="account.html"><span class="icon" aria-hidden="true">manage_accounts</span> Tài khoản của tôi</a>' +
+    '<a href="' + profileUrl(user) + '"><span class="icon" aria-hidden="true">person</span> Hồ sơ diễn đàn</a>' +
     '<a href="collection.html"><span class="icon" aria-hidden="true">collections_bookmark</span> Bộ sưu tập</a>' +
     '<a href="my-listings.html"><span class="icon" aria-hidden="true">storefront</span> Tin ký gửi của tôi</a>' +
     '<a href="orders.html"><span class="icon" aria-hidden="true">receipt_long</span> Đơn hàng của tôi</a>' +
@@ -66,13 +67,17 @@ function renderAccountMenu(user) {
   });
 }
 
-// Lối vào trang quản trị: Mod chỉ có Kiểm duyệt; Admin có thêm Ký gửi và Đơn hàng
+// Lối vào trang quản trị: Mod chỉ có Kiểm duyệt; Admin có thêm Tổng quan, Sản phẩm, Ký gửi, Đơn hàng
+// (các trang quản trị khác mở từ thanh tab trên đầu trang, xem js/admin-nav.js)
 function staffLinksHtml(user) {
   if (user.role !== "mod" && user.role !== "admin") return "";
   let html = '<p class="account-menu__group">Quản trị</p>';
   if (user.role === "admin") {
+    html += '<a href="admin.html"><span class="icon" aria-hidden="true">monitoring</span> Tổng quan cửa hàng</a>';
+    html += '<a href="admin-products.html"><span class="icon" aria-hidden="true">inventory_2</span> Sản phẩm &amp; danh mục</a>';
     html += '<a href="admin-consignments.html"><span class="icon" aria-hidden="true">fact_check</span> Kiểm định &amp; tất toán</a>';
     html += '<a href="admin-orders.html"><span class="icon" aria-hidden="true">local_shipping</span> Quản lý đơn hàng</a>';
+    html += '<a href="admin-vouchers.html"><span class="icon" aria-hidden="true">sell</span> Voucher &amp; khuyến mãi</a>';
   }
   html += '<a href="moderation.html"><span class="icon" aria-hidden="true">shield_person</span> Kiểm duyệt diễn đàn</a>';
   return html;

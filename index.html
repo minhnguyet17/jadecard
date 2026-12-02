@@ -133,6 +133,25 @@
       </div>
     </section>
 
+    <!-- ===================== 1b. SỰ KIỆN / KHUYẾN MÃI (slider, Admin quản lý ở admin-vouchers.html) ===================== -->
+    <section class="section section--tight" aria-label="Sự kiện và khuyến mãi">
+      <div id="promo-slider" class="promo-slider" hidden></div>
+    </section>
+
+    <!-- ===================== 1c. FLASH SALE (sản phẩm giảm giá có hạn) ===================== -->
+    <section id="flash-sale" class="section" aria-labelledby="flash-title" hidden>
+      <div class="stack">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow eyebrow--yellow"><span class="icon" aria-hidden="true">bolt</span> FLASH SALE</p>
+            <h2 id="flash-title" class="section-title">Giảm giá có hạn</h2>
+          </div>
+          <p class="flash-timer flash-timer--lg">Kết thúc sau <strong id="flash-countdown"></strong></p>
+        </div>
+        <div id="flash-grid" class="product-grid"></div>
+      </div>
+    </section>
+
     <!-- ===================== 2. HÀNG NGUYÊN HỘP (sản phẩm chính) ===================== -->
     <section class="section" aria-labelledby="sealed-title">
       <div class="stack">
@@ -189,6 +208,33 @@
         <div class="product-grid" data-product-ids="1,3,6,7">
           <noscript><p class="noscript">Bật JavaScript để xem sản phẩm.</p></noscript>
         </div>
+      </div>
+    </section>
+
+    <!-- ===================== 4b. BÁN CHẠY (theo số lượng đã bán) ===================== -->
+    <section id="best-sellers" class="section" aria-labelledby="best-title" hidden>
+      <div class="stack">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">ĐƯỢC MUA NHIỀU NHẤT</p>
+            <h2 id="best-title" class="section-title">Bán chạy tại JadeCard</h2>
+          </div>
+          <a href="products.html" class="link-arrow">Xem tất cả <span class="icon" aria-hidden="true">arrow_forward</span></a>
+        </div>
+        <div id="best-grid" class="product-grid"></div>
+      </div>
+    </section>
+
+    <!-- ===================== 4c. SẢN PHẨM BẠN ĐÃ XEM (lưu trên trình duyệt) ===================== -->
+    <section id="recent-section" class="section" aria-labelledby="recent-title" hidden>
+      <div class="stack">
+        <div class="section-head">
+          <div>
+            <p class="eyebrow">TIẾP TỤC MUA SẮM</p>
+            <h2 id="recent-title" class="section-title">Bạn đã xem gần đây</h2>
+          </div>
+        </div>
+        <div id="recent-grid" class="product-grid"></div>
       </div>
     </section>
 

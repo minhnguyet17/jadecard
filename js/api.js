@@ -4,9 +4,27 @@
 // Server trả lỗi dạng JSON: { error: "thông báo", code: "...", field: "..." }
 // ======================================================================
 
+// Mã chống CSRF: server đặt trong cookie "csrf"; mọi yêu cầu thay đổi dữ liệu gửi lại mã này
+// trong header X-CSRF-Token (xem server/csrf.js). Trang web khác không đọc được cookie này.
+function readCsrfCookie() {
+  const match = document.cookie.match(/(?:^|;\s*)csrf=([a-f0-9]{64})/);
+  return match ? match[1] : "";
+}
+
+async function getCsrfToken() {
+  let token = readCsrfCookie();
+  if (!token) {
+    // Chưa có cookie (lần đầu vào web): hỏi server một mã
+    const result = await fetch("/api/csrf", { credentials: "same-origin" }).then(function (r) { return r.json(); }).catch(function () { return {}; });
+    token = readCsrfCookie() || result.token || "";
+  }
+  return token;
+}
+
 // Gửi yêu cầu tới API. data có thể là đối tượng JS (gửi dạng JSON) hoặc FormData (có ảnh).
 async function apiRequest(method, url, data) {
   const options = { method: method, headers: {}, credentials: "same-origin" };
+  if (method !== "GET") options.headers["X-CSRF-Token"] = await getCsrfToken();
   if (data instanceof FormData) {
     options.body = data; // trình duyệt tự đặt Content-Type multipart cho FormData
   } else if (data !== undefined) {
@@ -44,6 +62,14 @@ function apiGet(url) {
 
 function apiPost(url, data) {
   return apiRequest("POST", url, data === undefined ? {} : data);
+}
+
+function apiPut(url, data) {
+  return apiRequest("PUT", url, data === undefined ? {} : data);
+}
+
+function apiDelete(url) {
+  return apiRequest("DELETE", url);
 }
 
 // Người đang đăng nhập (hoặc null). Chỉ hỏi server một lần cho mỗi lần tải trang.

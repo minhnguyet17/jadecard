@@ -87,7 +87,14 @@
 
       <!-- Giỏ hàng có sản phẩm: danh sách + tóm tắt đơn -->
       <div id="cart-content" class="cart-layout hidden">
-        <ul id="cart-items" class="cart-list" aria-label="Sản phẩm trong giỏ"></ul>
+        <div class="cart-main">
+          <ul id="cart-items" class="cart-list" aria-label="Sản phẩm trong giỏ"></ul>
+          <!-- Gợi ý mua kèm: js/cart-page.js chọn pack / box cùng bộ với thẻ trong giỏ -->
+          <section id="upsell" class="upsell" aria-labelledby="upsell-title" hidden>
+            <h2 id="upsell-title" class="upsell__title"><span class="icon text-cyan" aria-hidden="true">add_circle</span> Thường được mua kèm</h2>
+            <div id="upsell-grid" class="product-grid product-grid--compact"></div>
+          </section>
+        </div>
 
         <!-- Tóm tắt + đặt hàng (F05). js/cart-page.js gửi đơn lên server -->
         <aside class="summary holo-border" aria-label="Tóm tắt và đặt hàng">
@@ -97,19 +104,40 @@
               <legend class="field-label">CÁCH NHẬN HÀNG</legend>
               <label class="delivery-option">
                 <input type="radio" name="delivery" value="ship" checked>
-                <span class="delivery-option__name">Giao hàng tận nơi</span><span class="delivery-option__price">30.000 ₫</span>
+                <span class="delivery-option__name">Giao hàng tận nơi</span><span id="ship-price" class="delivery-option__price"></span>
               </label>
+              <div id="region-field" class="region-field">
+                <label for="ship-region" class="field-label">KHU VỰC GIAO</label>
+                <select id="ship-region" class="select">
+                  <option value="hcm">TP. Hồ Chí Minh</option>
+                  <option value="other">Tỉnh / thành khác</option>
+                </select>
+                <p id="free-ship-hint" class="summary__hint"></p>
+              </div>
               <label class="delivery-option">
                 <input type="radio" name="delivery" value="pickup">
                 <span class="delivery-option__name">Nhận tại cửa hàng <small>(giữ đơn 7 ngày)</small></span><span class="delivery-option__price">Miễn phí</span>
               </label>
             </fieldset>
+            <!-- Voucher: server kiểm tra và tính tiền giảm (POST /api/checkout/quote) -->
+            <div class="voucher-box">
+              <label for="voucher-input" class="field-label">MÃ GIẢM GIÁ</label>
+              <div id="voucher-entry" class="voucher-box__row">
+                <input id="voucher-input" class="input mono" type="text" maxlength="20" autocomplete="off" placeholder="Nhập mã, vd JADE10">
+                <button id="voucher-apply" type="button" class="btn btn--soft btn--sm">Áp dụng</button>
+              </div>
+              <div id="voucher-applied" class="voucher-box__applied" hidden></div>
+              <p id="voucher-error" class="field__error" aria-live="polite"></p>
+              <div id="voucher-suggest" class="voucher-box__suggest"></div>
+            </div>
             <dl class="summary__lines">
               <div><dt>Số lượng sản phẩm</dt><dd id="summary-qty">0</dd></div>
               <div><dt>Tạm tính</dt><dd id="summary-subtotal">0 ₫</dd></div>
+              <div id="discount-line" hidden><dt>Giảm giá <span id="discount-code" class="mono"></span></dt><dd id="summary-discount" class="text-emerald">0 ₫</dd></div>
               <div><dt>Phí giao hàng</dt><dd id="summary-shipping">0 ₫</dd></div>
               <div class="summary__total"><dt>Tổng cộng</dt><dd id="summary-total">0 ₫</dd></div>
             </dl>
+            <p id="summary-note" class="summary__hint"></p>
 
             <!-- Thông tin nhận hàng: chỉ hiện khi đã đăng nhập -->
             <div id="checkout-fields" class="summary__fields hidden">
@@ -136,6 +164,10 @@
                   <span class="delivery-option__name">Trả tiền khi nhận hàng (COD)</span>
                 </label>
                 <label class="delivery-option">
+                  <input type="radio" name="payment" value="vnpay">
+                  <span class="delivery-option__name">VNPay <small>(thẻ ATM / QR, thanh toán ngay)</small></span>
+                </label>
+                <label class="delivery-option">
                   <input type="radio" name="payment" value="transfer">
                   <span class="delivery-option__name">Chuyển khoản</span>
                 </label>
@@ -144,7 +176,7 @@
 
             <a id="login-to-order" class="btn btn--ghost btn--md btn--block hidden" href="login.html?next=cart.html"><span class="icon" aria-hidden="true">login</span> Đăng nhập để đặt hàng</a>
             <button id="order-button" type="submit" class="btn btn--primary btn--md btn--block btn--glow hidden">Đặt hàng</button>
-            <p class="summary__note">Đơn chưa giữ hàng cho đến khi shop xác nhận (riêng thẻ ký gửi được giữ ngay khi đặt). Chuyển khoản: shop gửi thông tin sau khi xác nhận đơn, nội dung chuyển khoản là mã đơn.</p>
+            <p class="summary__note">Đơn chưa giữ hàng cho đến khi shop xác nhận (riêng thẻ ký gửi được giữ ngay khi đặt). VNPay: chuyển sang trang VNPay ngay sau khi đặt, đơn được xác nhận khi đã trả tiền. Chuyển khoản: shop gửi thông tin sau khi xác nhận đơn, nội dung chuyển khoản là mã đơn.</p>
           </form>
         </aside>
       </div>
@@ -195,6 +227,7 @@
   <script src="js/account-menu.js"></script>
   <script src="js/config.js"></script>
   <script src="js/auth-forms.js"></script>
+  <script src="js/product-card.js"></script>
   <script src="js/cart-page.js"></script>
 </body>
 </html>

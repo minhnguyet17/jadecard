@@ -27,6 +27,7 @@
 @use "components/community";
 @use "components/market";
 @use "components/hashtag";
+@use "components/shop"; // giá giảm, flash sale, slider, voucher, đánh giá, tài khoản (12/2026)
 
 @use "pages/home";
 @use "pages/products";
@@ -45,3 +46,6 @@
 @use "pages/consign";
 @use "pages/orders";
 @use "pages/collection";
+
+// Quản trị: dashboard, sản phẩm, người dùng, voucher (bổ sung 30/11/2026)
+@use "pages/admin";

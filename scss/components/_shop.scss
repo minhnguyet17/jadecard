@@ -1,0 +1,703 @@
+// ======================================================================
+// THÀNH PHẦN CỬA HÀNG BỔ SUNG (12/2026)
+// Giá giảm, nhãn flash sale, đánh giá sao, slider khuyến mãi, voucher, mua kèm,
+// khu đánh giá sản phẩm, trang Tài khoản, trang Kết quả thanh toán.
+// ======================================================================
+@use "../abstracts" as *;
+
+// Thuộc tính hidden luôn thắng các display: flex / grid của component
+// (JavaScript ẩn / hiện khối bằng element.hidden = true / false)
+[hidden] {
+  display: none !important;
+}
+
+// ---------- Giá giảm: giá mới · giá cũ gạch ngang · % giảm ----------
+.price--sale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.5rem;
+}
+
+.price__old {
+  @include font($fs-xs);
+  font-weight: 400;
+  color: $gray-500;
+}
+
+.price__off {
+  @include mono;
+  @include font($fs-xs);
+  font-weight: 700;
+  color: $yellow-300;
+  padding: 0 0.375rem;
+  border-radius: $radius-sm;
+  background: rgba($yellow-400, 0.12);
+}
+
+.product-card__badge--sale {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  color: $yellow-200;
+  border-color: rgba($yellow-400, 0.6);
+
+  .icon {
+    font-size: 0.875rem;
+  }
+}
+
+.product-card__badge--out {
+  color: $gray-300;
+  border-color: $line-strong;
+}
+
+.product-card__rating {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  @include font($fs-xs);
+  color: $gray-200;
+
+  .icon {
+    font-size: 0.875rem;
+    color: $yellow-300;
+  }
+}
+
+.icon--fill {
+  font-variation-settings: "FILL" 1;
+}
+
+// Khu bên dưới trang chi tiết: đánh giá, sản phẩm liên quan, đã xem (rộng hết khung)
+.detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  width: 100%;
+  margin-top: 1rem;
+}
+
+// ---------- Đồng hồ flash sale ----------
+.flash-timer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.375rem;
+  margin-top: 0.5rem;
+  @include font($fs-sm);
+  color: $yellow-200;
+
+  strong {
+    @include mono;
+    color: $white;
+    white-space: nowrap;
+  }
+
+  .icon {
+    font-size: 1rem;
+    color: $yellow-300;
+  }
+
+  &--lg {
+    display: inline-flex;
+    margin-top: 0;
+    padding: 0.375rem 0.75rem;
+    border-radius: $radius-full;
+    border: 1px solid rgba($yellow-400, 0.35);
+    background: rgba($yellow-400, 0.06);
+  }
+}
+
+.eyebrow .icon {
+  font-size: 1em;
+  vertical-align: -0.125em;
+}
+
+.section--tight {
+  padding-top: 0;
+}
+
+// ---------- Slider sự kiện / khuyến mãi (trang chủ) ----------
+.promo-slider {
+  @include container;
+  @include gutter-x;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.promo-slide {
+  display: grid;
+  grid-template-columns: 1fr;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: $radius-xl;
+  border: 1px solid rgba($cyan-400, 0.25);
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba($purple-500, 0.22), transparent 60%),
+    radial-gradient(90% 120% at 0% 100%, rgba($cyan-500, 0.18), transparent 60%),
+    $surface;
+  animation: promo-in 0.35s ease;
+
+  // Chỉ hiện slide đang chọn (thuộc tính hidden phải thắng display: grid ở trên)
+  &[hidden] {
+    display: none;
+  }
+
+  @include up(md) {
+    grid-template-columns: 1fr auto;
+    padding: 1.75rem 2rem;
+  }
+
+  &__title {
+    @include font($fs-2xl);
+    font-weight: 800;
+    color: $white;
+
+    @include up(md) {
+      @include font($fs-3xl);
+    }
+  }
+
+  &__text {
+    margin-top: 0.375rem;
+    color: $gray-300;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1rem;
+  }
+
+  &__img {
+    justify-self: center;
+    width: 8rem;
+    max-height: 10rem;
+    object-fit: contain;
+    filter: drop-shadow(0 12px 24px rgba(0, 0, 0, 0.5));
+
+    @include up(md) {
+      width: 10rem;
+    }
+  }
+}
+
+@keyframes promo-in {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .promo-slide {
+    animation: none;
+  }
+}
+
+.promo-slider__nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+}
+
+.promo-slider__arrow {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: $radius-full;
+  border: 1px solid $line-strong;
+  color: $gray-300;
+  transition: color $ease, border-color $ease;
+
+  &:hover {
+    color: $white;
+    border-color: rgba($cyan-400, 0.6);
+  }
+}
+
+.promo-slider__dots {
+  display: flex;
+  gap: 0.375rem;
+}
+
+.promo-slider__dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: $radius-full;
+  background: $gray-600;
+  transition: width $ease, background-color $ease;
+
+  &.is-active {
+    width: 1.5rem;
+    background: $cyan-400;
+  }
+}
+
+.voucher-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  @include mono;
+  @include font($fs-sm);
+  font-weight: 700;
+  color: $yellow-200;
+  padding: 0.375rem 0.75rem;
+  border-radius: $radius;
+  border: 1px dashed rgba($yellow-400, 0.6);
+  background: rgba($yellow-400, 0.06);
+
+  .icon {
+    font-size: 1rem;
+  }
+
+  &--on {
+    color: $emerald-300;
+    border-color: rgba($emerald-400, 0.6);
+    background: rgba($emerald-400, 0.08);
+  }
+}
+
+// ---------- Bộ lọc: hàng ô tích tình trạng thẻ ----------
+.check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  @include font($fs-sm);
+  color: $gray-300;
+
+  label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+}
+
+// ---------- Giỏ hàng: khu vực giao, voucher, mua kèm ----------
+.region-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0.5rem 0 0.25rem;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.summary__hint {
+  @include font($fs-xs);
+  color: $gray-400;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.voucher-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem 0;
+  border-top: 1px solid $line;
+  border-bottom: 1px solid $line;
+
+  &__row {
+    display: flex;
+    gap: 0.5rem;
+
+    &[hidden] {
+      display: none;
+    }
+
+    .input {
+      flex: 1;
+      min-width: 0;
+      text-transform: uppercase;
+    }
+  }
+
+  &__applied {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  &__label {
+    @include font($fs-xs);
+    color: $gray-300;
+  }
+
+  &__remove {
+    margin-left: auto;
+    color: $gray-400;
+
+    &:hover {
+      color: $red-300;
+    }
+  }
+
+  &__suggest {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+
+    .summary__hint {
+      width: 100%;
+    }
+  }
+}
+
+.voucher-chip {
+  text-align: left;
+  @include font($fs-xs);
+  color: $gray-300;
+  padding: 0.25rem 0.5rem;
+  border-radius: $radius;
+  border: 1px dashed $line-strong;
+  transition: border-color $ease, color $ease;
+
+  strong {
+    color: $yellow-200;
+  }
+
+  &:hover {
+    color: $white;
+    border-color: rgba($yellow-400, 0.6);
+  }
+}
+
+.cart-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.upsell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    @include font($fs-lg);
+    font-weight: 700;
+    color: $white;
+  }
+}
+
+.product-grid--compact {
+  @include up(lg) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.alert--warning {
+  color: $yellow-200;
+  border-color: rgba($yellow-400, 0.4);
+  background: rgba($yellow-400, 0.06);
+}
+
+// ---------- Đánh giá sản phẩm ----------
+.detail__rating {
+  display: inline-block;
+  margin-top: -0.5rem;
+}
+
+.reviews {
+  display: grid;
+  gap: 1rem;
+
+  @include up(md) {
+    grid-template-columns: 16rem 1fr;
+    align-items: start;
+  }
+
+  &__summary {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem;
+  }
+
+  &__avg {
+    @include font($fs-4xl);
+    font-weight: 800;
+    color: $white;
+
+    span {
+      @include font($fs-lg);
+      color: $gray-500;
+    }
+  }
+
+  &__breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    @include font($fs-xs);
+    color: $gray-300;
+
+    li {
+      display: grid;
+      grid-template-columns: 2rem 1fr 1.5rem;
+      align-items: center;
+      gap: 0.5rem;
+    }
+  }
+
+  &__main {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    min-width: 0;
+  }
+
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+}
+
+.review-bar {
+  height: 0.375rem;
+  border-radius: $radius-full;
+  background: $surface-high;
+  overflow: hidden;
+
+  span {
+    display: block;
+    height: 100%;
+    background: $yellow-400;
+  }
+}
+
+.review-note {
+  @include font($fs-sm);
+  color: $gray-400;
+}
+
+.review {
+  padding: 0.75rem 1rem;
+  border-radius: $radius-lg;
+  border: 1px solid $line;
+  background: rgba(255, 255, 255, 0.02);
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+    align-items: baseline;
+    @include font($fs-sm);
+  }
+
+  &__stars {
+    color: $yellow-300;
+    letter-spacing: 0.05em;
+  }
+
+  &__text {
+    margin-top: 0.375rem;
+    color: $gray-200;
+  }
+
+  &__verified {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-top: 0.375rem;
+    @include font($fs-xs);
+    color: $emerald-300;
+
+    .icon {
+      font-size: 0.875rem;
+    }
+  }
+}
+
+// ---------- Trang Tài khoản ----------
+.account-stats {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+
+  .kpi__value {
+    @include font($fs-xl);
+  }
+}
+
+.account-grid {
+  display: grid;
+  gap: 1rem;
+
+  @include up(lg) {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+  }
+}
+
+.account-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+
+  &__head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  &__title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    @include font($fs-lg);
+    font-weight: 700;
+    color: $white;
+  }
+
+  &__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  &__facts {
+    display: grid;
+    gap: 0.5rem;
+    @include font($fs-sm);
+
+    div {
+      display: grid;
+      grid-template-columns: 9rem 1fr;
+      gap: 0.5rem;
+    }
+
+    dt {
+      color: $gray-500;
+    }
+
+    dd {
+      color: $gray-200;
+      overflow-wrap: anywhere;
+    }
+  }
+}
+
+.account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  label {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .field__error:empty {
+    display: none;
+  }
+
+  .btn {
+    align-self: flex-start;
+    margin-top: 0.25rem;
+  }
+}
+
+.bought-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.bought-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem;
+  border-radius: $radius;
+  border: 1px solid $line;
+
+  img {
+    width: 3rem;
+    height: 3rem;
+    flex-shrink: 0;
+    object-fit: contain;
+    border-radius: $radius-sm;
+    background: $surface-high;
+  }
+
+  &__info {
+    flex: 1;
+    min-width: 0;
+    @include font($fs-sm);
+
+    a {
+      color: $white;
+      font-weight: 600;
+    }
+  }
+}
+
+// ---------- Kết quả thanh toán ----------
+.payment-result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 2rem 1.25rem;
+  text-align: center;
+
+  &__icon {
+    font-size: 3.5rem;
+
+    &--good {
+      color: $emerald-400;
+    }
+
+    &--bad {
+      color: $red-300;
+    }
+
+    &--warn {
+      color: $yellow-300;
+    }
+  }
+
+  &__title {
+    @include font($fs-2xl);
+    font-weight: 800;
+    color: $white;
+  }
+
+  &__text {
+    max-width: 32rem;
+    color: $gray-300;
+  }
+
+  &__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem;
+    margin-top: 0.5rem;
+  }
+}

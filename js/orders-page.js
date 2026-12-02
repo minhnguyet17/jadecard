@@ -6,7 +6,7 @@
 // ======================================================================
 const ordersBox = document.getElementById("order-list");
 const DELIVERY_LABELS = { ship: "Giao hàng tận nơi", pickup: "Nhận tại cửa hàng" };
-const PAYMENT_LABELS = { cod: "COD", transfer: "Chuyển khoản" };
+const PAYMENT_LABELS = { cod: "COD", transfer: "Chuyển khoản", vnpay: "VNPay" };
 
 function orderItemHtml(item) {
   const url = item.kind === "listing" ? "listing.html?id=" + item.listingId : "product-detail.html?id=" + item.productId;
@@ -46,8 +46,11 @@ function orderHtml(order, highlight) {
     "</header>" +
     '<ul class="order-card__items">' + order.items.map(orderItemHtml).join("") + "</ul>" +
     '<footer class="order-card__foot">' +
-    '<p>Tạm tính ' + formatVND(order.subtotal) + " · Phí giao " + (order.shippingFee ? formatVND(order.shippingFee) : "miễn phí") +
+    '<p>Tạm tính ' + formatVND(order.subtotal) +
+    (order.discount ? ' · <span class="text-emerald">Giảm ' + formatVND(order.discount) + " (" + escapeHtml(order.voucherCode) + ")</span>" : "") +
+    " · Phí giao " + (order.shippingFee ? formatVND(order.shippingFee) : "miễn phí") +
     ' · <strong class="order-card__total">Tổng ' + formatVND(order.total) + "</strong></p>" +
+    (order.canPay ? '<button type="button" class="btn btn--primary btn--sm" data-pay-order="' + order.id + '"><span class="icon" aria-hidden="true">credit_card</span> Thanh toán VNPay</button>' : "") +
     (order.adminNote ? '<p class="order-card__note">Ghi chú của shop: ' + escapeHtml(order.adminNote) + "</p>" : "") +
     (order.canCancel ? '<button type="button" class="btn btn--soft btn--sm" data-cancel-order="' + order.id + '">Hủy đơn</button>' : "") +
     "</footer></article>"
@@ -61,7 +64,14 @@ async function loadOrders() {
     return;
   }
   const placed = getQueryParam("placed");
-  if (placed) {
+  const payError = getQueryParam("payError");
+  if (placed && payError) {
+    const box = document.getElementById("placed-alert");
+    box.className = "alert alert--warning";
+    box.innerHTML =
+      '<span class="icon" aria-hidden="true">warning</span><div><strong class="alert__title">Đã tạo đơn ' + escapeHtml(placed) + " nhưng chưa thanh toán được</strong>" +
+      "<span>" + escapeHtml(payError) + ' Bạn có thể bấm "Thanh toán VNPay" ở đơn bên dưới để thử lại.</span></div>';
+  } else if (placed) {
     const box = document.getElementById("placed-alert");
     box.className = "alert alert--success";
     box.innerHTML =
@@ -81,6 +91,20 @@ async function loadOrders() {
     ordersBox.innerHTML = loadErrorHtml(error);
   }
 }
+
+// Thanh toán (lại) đơn VNPay chưa trả tiền
+ordersBox.addEventListener("click", async function (event) {
+  const button = event.target.closest("[data-pay-order]");
+  if (!button) return;
+  button.disabled = true;
+  try {
+    const pay = await apiPost("/api/payments/vnpay/create", { orderId: Number(button.dataset.payOrder) });
+    window.location.href = pay.payUrl;
+  } catch (error) {
+    button.disabled = false;
+    showToast(error.message);
+  }
+});
 
 ordersBox.addEventListener("click", async function (event) {
   const button = event.target.closest("[data-cancel-order]");

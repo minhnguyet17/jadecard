@@ -73,7 +73,7 @@
       <div class="page-head">
         <nav class="breadcrumb" aria-label="Đường dẫn"><a href="index.html">Trang chủ</a> / <span class="breadcrumb__current">Sản phẩm</span></nav>
         <h1 class="page-title">Sản phẩm Pokémon TCG</h1>
-        <p class="page-lead">Thẻ lẻ đã ghi rõ tình trạng và hàng nguyên hộp chính hãng. Giá thẻ lẻ bám theo giá tham khảo quốc tế, cập nhật ngày 07/11/2026.</p>
+        <p class="page-lead">Thẻ lẻ đã ghi rõ tình trạng và hàng nguyên hộp chính hãng. Giá thẻ lẻ bám theo giá tham khảo quốc tế (TCGplayer qua TCGdex).</p>
       </div>
 
       <div class="catalog">
@@ -94,25 +94,53 @@
           <div id="filters-more" class="filters__more">
             <fieldset>
               <legend class="field-label">DANH MỤC</legend>
-              <div class="radio-list">
-                <label><input type="radio" name="category" value="" checked> Tất cả</label>
-                <label><input type="radio" name="category" value="Thẻ lẻ"> Thẻ lẻ</label>
-                <label><input type="radio" name="category" value="Hàng nguyên hộp"> Hàng nguyên hộp</label>
-              </div>
+              <!-- Danh mục tạo bằng JavaScript từ dữ liệu (Admin thêm danh mục mới là tự có) -->
+              <div id="filter-category" class="radio-list"></div>
             </fieldset>
             <div>
-              <label for="filter-set" class="field-label">SET</label>
-              <!-- Danh sách set được tạo bằng JavaScript từ dữ liệu sản phẩm -->
+              <label for="filter-set" class="field-label">BỘ THẺ (SET)</label>
               <select id="filter-set" class="select">
                 <option value="">Tất cả set</option>
               </select>
             </div>
+            <fieldset>
+              <legend class="field-label">TÌNH TRẠNG THẺ LẺ</legend>
+              <div class="check-row" id="filter-condition">
+                <label title="Near Mint"><input type="checkbox" value="NM"> NM</label>
+                <label title="Lightly Played"><input type="checkbox" value="LP"> LP</label>
+                <label title="Moderately Played"><input type="checkbox" value="MP"> MP</label>
+                <label title="Heavily Played"><input type="checkbox" value="HP"> HP</label>
+              </div>
+            </fieldset>
+            <div>
+              <label for="filter-price" class="field-label">KHOẢNG GIÁ</label>
+              <select id="filter-price" class="select">
+                <option value="">Mọi mức giá</option>
+                <option value="0-500000">Dưới 500.000 ₫</option>
+                <option value="500000-2000000">500.000 – 2.000.000 ₫</option>
+                <option value="2000000-10000000">2 – 10 triệu ₫</option>
+                <option value="10000000-">Trên 10 triệu ₫</option>
+              </select>
+            </div>
+            <fieldset>
+              <legend class="field-label">CHỈ HIỆN</legend>
+              <div class="radio-list">
+                <label><input id="filter-instock" type="checkbox"> Còn hàng</label>
+                <label><input id="filter-sale" type="checkbox"> Đang giảm giá</label>
+                <label><input id="filter-rating" type="checkbox"> Đánh giá từ 4★</label>
+              </div>
+            </fieldset>
             <div>
               <label for="sort" class="field-label">SẮP XẾP</label>
               <select id="sort" class="select">
-                <option value="">Mặc định</option>
+                <option value="">Nổi bật</option>
                 <option value="price-asc">Giá: thấp đến cao</option>
                 <option value="price-desc">Giá: cao đến thấp</option>
+                <option value="newest">Mới nhất</option>
+                <option value="best-selling">Bán chạy</option>
+                <option value="discount">Giảm giá nhiều nhất</option>
+                <option value="rating">Đánh giá cao</option>
+                <option value="name">Tên A → Z</option>
               </select>
             </div>
           </div>

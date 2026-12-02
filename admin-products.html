@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="images/favicon.svg" type="image/svg+xml">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Sản phẩm — Quản trị JadeCard</title>
+  <meta name="description" content="Quản lý sản phẩm, danh mục và bộ thẻ.">
+  <meta name="robots" content="noindex">
+  <!-- Font chữ (có hỗ trợ tiếng Việt) và bộ icon -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0" rel="stylesheet">
+  <!-- CSS của dự án: viết bằng SCSS trong thư mục scss/, biên dịch ra css/style.css (npm run build:css) -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- ===================== HEADER (dùng chung mọi trang) ===================== -->
+  <header class="site-header">
+    <div class="site-header__bar">
+      <a href="index.html" class="logo">
+        <span class="logo__mark"><span class="logo__mark-inner">J</span></span>
+        <span class="logo__text">
+          <span class="logo__name">JADECARD</span>
+          <span class="logo__tagline">POKÉMON TCG SHOP</span>
+        </span>
+      </a>
+
+      <nav class="main-nav" aria-label="Menu chính">
+        <a href="index.html">Trang chủ</a>
+        <a href="products.html">Sản phẩm</a>
+        <a href="consign.html">Ký gửi</a>
+        <a href="forum.html">Diễn đàn</a>
+        <a href="check-card.html">Check thẻ</a>
+      </nav>
+
+      <!-- Ô tìm kiếm: gửi từ khóa sang trang Sản phẩm (?q=...) -->
+      <form action="products.html" method="get" class="header-search" role="search">
+        <span class="icon" aria-hidden="true">search</span>
+        <label for="header-search" class="sr-only">Tìm sản phẩm</label>
+        <input id="header-search" name="q" type="search" placeholder="Tìm tên thẻ hoặc số thẻ (025/165)">
+      </form>
+
+      <!-- Giỏ hàng: số trên biểu tượng do js/cart.js cập nhật -->
+      <a href="cart.html" class="cart-link">
+        <span class="icon" aria-hidden="true">shopping_bag</span>
+        <span class="sr-only">Giỏ hàng, số sản phẩm:</span>
+        <span id="cart-count" class="cart-link__count hidden">0</span>
+      </a>
+
+      <!-- Tài khoản: js/account-menu.js đổi thành avatar + tag chức vụ khi đã đăng nhập -->
+      <div id="account-menu" class="account-menu">
+        <a href="login.html" class="account-menu__login">
+          <span class="icon" aria-hidden="true">account_circle</span>
+          <span class="account-menu__login-text">Đăng nhập</span>
+        </a>
+      </div>
+    </div>
+    <!-- Menu trên điện thoại: một hàng cuộn ngang -->
+    <nav class="mobile-nav no-scrollbar" aria-label="Menu chính (điện thoại)">
+      <a href="index.html">Trang chủ</a>
+      <a href="products.html">Sản phẩm</a>
+      <a href="consign.html">Ký gửi</a>
+      <a href="forum.html">Diễn đàn</a>
+      <a href="check-card.html">Check thẻ</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <div class="page__stack" data-staff-area>
+      <nav data-admin-nav></nav>
+      <div class="page-head">
+        <h1 class="page-title">Sản phẩm &amp; danh mục</h1>
+        <p class="page-lead">Thêm, sửa, ẩn sản phẩm; quản lý danh mục và nhóm sản phẩm (bộ thẻ). Sản phẩm đã có trong đơn hàng không xóa được, chỉ ẩn. Điền <strong>Giá gốc</strong> lớn hơn giá bán để hiện nhãn giảm giá.</p>
+      </div>
+
+      <div id="catalog-tabs" class="chips" role="tablist">
+        <button type="button" class="chip is-active" role="tab" aria-selected="true" data-tab="products">Sản phẩm</button>
+        <button type="button" class="chip" role="tab" aria-selected="false" data-tab="categories">Danh mục</button>
+        <button type="button" class="chip" role="tab" aria-selected="false" data-tab="sets">Bộ thẻ (nhóm sản phẩm)</button>
+      </div>
+
+      <div id="catalog-tabs-panels">
+        <!-- Tab Sản phẩm -->
+        <section data-tab-panel="products">
+          <div class="admin-toolbar">
+            <input id="product-search" class="input" type="search" placeholder="Tìm theo tên hoặc bộ thẻ" aria-label="Tìm sản phẩm">
+            <select id="product-category-filter" class="select" aria-label="Lọc theo danh mục"></select>
+            <span id="product-count" class="admin-toolbar__count"></span>
+            <button id="product-add" type="button" class="btn btn--primary btn--sm"><span class="icon" aria-hidden="true">add</span> Thêm sản phẩm</button>
+          </div>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th></th><th>Sản phẩm</th><th>Giá</th><th>Tồn</th><th>Đã bán</th><th>Trạng thái</th><th></th></tr></thead>
+              <tbody id="product-rows"><tr><td colspan="7"><p class="loading"><span class="icon" aria-hidden="true">progress_activity</span> Đang tải…</p></td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Tab Danh mục -->
+        <section data-tab-panel="categories" hidden>
+          <form id="category-form" class="admin-mini-form panel" novalidate>
+            <input name="name" class="input" placeholder="Tên danh mục" aria-label="Tên danh mục" required>
+            <select name="kind" class="select" aria-label="Loại danh mục">
+              <option value="sealed">Hàng nguyên hộp / khác</option>
+              <option value="single">Thẻ lẻ (có số thẻ, tình trạng)</option>
+            </select>
+            <input name="description" class="input" placeholder="Mô tả ngắn" aria-label="Mô tả">
+            <input name="sortOrder" class="input" type="number" min="0" max="999" value="0" aria-label="Thứ tự hiển thị" title="Thứ tự hiển thị">
+            <button type="submit" class="btn btn--primary btn--sm">Thêm</button>
+            <button type="button" class="btn btn--soft btn--sm" data-cancel hidden>Hủy sửa</button>
+            <p class="form-error" aria-live="polite"></p>
+          </form>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Danh mục</th><th>Loại</th><th>Thứ tự</th><th>Sản phẩm</th><th></th></tr></thead>
+              <tbody id="category-rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Tab Bộ thẻ -->
+        <section data-tab-panel="sets" hidden>
+          <form id="set-form" class="admin-mini-form panel" novalidate>
+            <input name="code" class="input mono" placeholder="Mã TCGdex, vd sv08" aria-label="Mã bộ" required>
+            <input name="name" class="input" placeholder="Tên bộ, vd Surging Sparks" aria-label="Tên bộ" required>
+            <button type="submit" class="btn btn--primary btn--sm">Thêm</button>
+            <button type="button" class="btn btn--soft btn--sm" data-cancel hidden>Hủy sửa</button>
+            <p class="form-error" aria-live="polite"></p>
+          </form>
+          <div class="admin-table-wrap">
+            <table class="admin-table">
+              <thead><tr><th>Bộ thẻ</th><th>Mã</th><th>Sản phẩm</th><th></th></tr></thead>
+              <tbody id="set-rows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <!-- Hộp thoại thêm / sửa sản phẩm -->
+    <dialog id="product-dialog" class="admin-dialog" aria-labelledby="product-dialog-title">
+      <form id="product-form" class="admin-form" novalidate>
+        <h2 id="product-dialog-title" class="admin-dialog__title">Thêm sản phẩm</h2>
+        <div class="admin-form__grid">
+          <label class="admin-form__wide"><span class="field-label">TÊN SẢN PHẨM</span><input name="name" class="input" maxlength="120" required></label>
+          <label><span class="field-label">DANH MỤC</span><select name="categoryId" class="select"></select></label>
+          <label><span class="field-label">BỘ THẺ</span><select name="setId" class="select"></select></label>
+          <label><span class="field-label">GIÁ BÁN (₫)</span><input name="price" class="input" type="number" min="1000" step="1000" required></label>
+          <label><span class="field-label">GIÁ GỐC (₫, nếu giảm giá)</span><input name="comparePrice" class="input" type="number" min="1000" step="1000"></label>
+          <label><span class="field-label">HẠN GIẢM GIÁ (FLASH SALE, KHÔNG BẮT BUỘC)</span><input name="saleEndsAt" class="input" type="datetime-local"></label>
+          <label><span class="field-label">TỒN KHO</span><input name="stock" class="input" type="number" min="0" required></label>
+          <label><span class="field-label">NGÔN NGỮ</span><input name="language" class="input" maxlength="30"></label>
+          <label data-single-only><span class="field-label">SỐ THẺ</span><input name="number" class="input mono" placeholder="238/191" maxlength="20"></label>
+          <label data-single-only><span class="field-label">MÃ THẺ TCGdex</span><input name="cardId" class="input mono" placeholder="sv08-238" maxlength="40"></label>
+          <label data-single-only><span class="field-label">ĐỘ HIẾM</span><input name="rarity" class="input" maxlength="40"></label>
+          <label data-single-only><span class="field-label">BIẾN THỂ</span><input name="variant" class="input" placeholder="Holo" maxlength="30"></label>
+          <label data-single-only><span class="field-label">TÌNH TRẠNG</span><select name="condition" class="select"></select></label>
+          <label data-single-only><span class="field-label">GIÁ THAM KHẢO (USD)</span><input name="marketUsd" class="input" type="number" min="0" step="0.01"></label>
+          <label class="admin-form__wide"><span class="field-label">MÔ TẢ</span><textarea name="description" class="input" rows="3" maxlength="1000"></textarea></label>
+          <div class="admin-form__wide admin-form__image">
+            <img id="product-image-preview" alt="" src="">
+            <div>
+              <label><span class="field-label">ẢNH MỚI (JPG / PNG / WebP, tối đa 5MB)</span><input name="images" type="file" accept="image/jpeg,image/png,image/webp"></label>
+              <label><span class="field-label">HOẶC ĐƯỜNG DẪN ẢNH CÓ SẴN</span><input name="image" class="input mono" placeholder="images/sealed/booster-box.svg"></label>
+            </div>
+          </div>
+        </div>
+        <p id="product-form-error" class="form-error" aria-live="polite"></p>
+        <div class="admin-dialog__actions">
+          <button id="product-cancel" type="button" class="btn btn--soft">Hủy</button>
+          <button type="submit" class="btn btn--primary">Lưu</button>
+        </div>
+      </form>
+    </dialog>
+  </main>
+
+  <!-- ===================== FOOTER (dùng chung mọi trang) ===================== -->
+  <footer class="site-footer">
+    <div class="site-footer__grid">
+      <div>
+        <p class="site-footer__brand">JADECARD</p>
+        <p>Cửa hàng thẻ bài Pokémon TCG: hàng nguyên hộp, thẻ lẻ và thu mua thẻ.</p>
+      </div>
+      <nav aria-label="Liên kết cuối trang">
+        <p class="site-footer__title">Trang</p>
+        <ul>
+          <li><a href="products.html">Sản phẩm</a></li>
+          <li><a href="consign.html">Ký gửi</a></li>
+          <li><a href="collection.html">Bộ sưu tập</a></li>
+          <li><a href="forum.html">Diễn đàn</a></li>
+          <li><a href="check-card.html">Check thẻ</a></li>
+          <li><a href="about.html">Giới thiệu</a></li>
+          <li><a href="about.html#thu-mua">Chính sách thu mua</a></li>
+          <li><a href="forum-rules.html">Quy định diễn đàn</a></li>
+        </ul>
+      </nav>
+      <div>
+        <p class="site-footer__title">Liên hệ <span>(dữ liệu mẫu)</span></p>
+        <ul>
+          <li>Địa chỉ: 123 Đường Mẫu, Quận 1, TP.HCM</li>
+          <li>Giờ mở cửa: 10:00 – 21:00, thứ 2 – Chủ nhật</li>
+          <li>Email: hello@jadecard.vn</li>
+        </ul>
+      </div>
+      <div class="site-footer__legal">
+        Đồ án học tập, học phần Phát triển ứng dụng WEB/TMĐT (UEH). Không liên kết với The Pokémon Company. Ảnh và dữ liệu thẻ: TCGdex. Giá chỉ mang tính tham khảo.
+      </div>
+    </div>
+  </footer>
+
+  <!-- JavaScript: dữ liệu shop + giỏ hàng (số trên biểu tượng giỏ) → gọi API → giao diện cộng đồng → menu tài khoản → trang này -->
+  <script src="js/data/products.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/community-ui.js"></script>
+  <script src="js/account-menu.js"></script>
+  <script src="js/admin-nav.js"></script>
+  <script src="js/admin-products-page.js"></script>
+</body>
+</html>
