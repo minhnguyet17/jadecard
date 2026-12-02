@@ -4,15 +4,15 @@
 // Ảnh dùng ảnh thẻ có sẵn trong images/cards/ (nguồn TCGdex) để chạy được khi không có mạng.
 // ======================================================================
 const { db } = require("./db");
-const { products, findProduct } = require("./products");
+const { listProducts, findProduct } = require("./products");
 const { commissionFor } = require("./consign");
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
 
-// Thông tin thẻ lấy từ js/data/products.js theo mã thẻ TCGdex
+// Thông tin thẻ lấy từ bảng products theo mã thẻ TCGdex
 function cardInfo(cardId) {
-  const product = products.find((p) => p.cardId === cardId);
+  const product = listProducts().find((p) => p.cardId === cardId);
   return {
     cardId,
     name: product.name,

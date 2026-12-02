@@ -124,7 +124,8 @@ router.post("/admin/orders/:id/action", (req, res) => {
   else if (action === "cancel") o.cancelOrder(order, String(req.body.note || "").trim().slice(0, 300));
   else if (action === "paid") {
     if (order.status === "cancelled") throw new ApiError(400, "Đơn đã hủy.");
-    db.prepare("UPDATE orders SET payment_status = 'paid', updated_at = ? WHERE id = ?").run(nowIso(), order.id);
+    if (order.payment_status === "paid") throw new ApiError(400, "Đơn đã được ghi nhận thanh toán.");
+    db.prepare("UPDATE orders SET payment_status = 'paid', paid_at = ?, updated_at = ? WHERE id = ?").run(nowIso(), nowIso(), order.id);
   } else throw new ApiError(400, "Thao tác không hợp lệ.");
   res.json({ order: o.orderView(o.findOrder(order.id), true) });
 });

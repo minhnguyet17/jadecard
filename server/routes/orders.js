@@ -1,6 +1,8 @@
 // ======================================================================
 // API ĐƠN HÀNG (phía khách)
-//   POST /api/orders                     đặt hàng từ giỏ (F05, F47)
+//   POST /api/checkout/quote             xem trước tạm tính, giảm giá voucher, phí ship, tổng tiền
+//   GET  /api/checkout/shipping          bảng phí ship theo khu vực
+//   POST /api/orders                     đặt hàng từ giỏ (F05, F47), có voucher
 //   GET  /api/orders                     đơn của tôi (F07)
 //   POST /api/orders/:id/cancel          tự hủy khi còn Chờ xác nhận
 //   POST /api/order-items/:id/review     đánh giá người bán sau khi đơn hoàn thành (F56)
@@ -9,12 +11,41 @@ const express = require("express");
 const { db, transaction, nowIso } = require("../db");
 const { ApiError } = require("../errors");
 const { requireLogin } = require("../session");
-const { findProduct, getStock } = require("../products");
-const c = require("../consign");
+const checkout = require("../checkout");
+const { voucherView } = require("../vouchers");
 const o = require("../orders");
 const v = require("../validate");
 
 const router = express.Router();
+
+const PAYMENTS = ["cod", "transfer", "vnpay"];
+
+// Đọc thông tin nhận hàng chung cho "xem trước" và "đặt hàng"
+function readDelivery(body) {
+  const delivery = body.delivery === "pickup" ? "pickup" : "ship";
+  return { delivery, shipRegion: delivery === "ship" ? String(body.shipRegion || "") : "" };
+}
+
+// ---------- Xem trước tổng tiền (giỏ hàng gọi mỗi khi đổi số lượng / voucher / khu vực) ----------
+// Trình duyệt chỉ hiển thị; số tiền thật luôn do server tính lại khi đặt hàng.
+router.post("/checkout/quote", requireLogin, (req, res) => {
+  const { delivery, shipRegion } = readDelivery(req.body);
+  const q = checkout.quote({ items: req.body.items, user: req.user, delivery, shipRegion, voucherCode: req.body.voucherCode });
+  res.json({
+    subtotal: q.subtotal,
+    shopSubtotal: q.shopSubtotal,
+    discount: q.discount,
+    voucher: q.voucher ? voucherView(q.voucher) : null,
+    shippingFee: q.shippingFee,
+    total: q.total,
+    freeShipFrom: checkout.SHIPPING.freeShipFrom,
+  });
+});
+
+// Phí ship và ngưỡng miễn phí cho giao diện (không cần đăng nhập)
+router.get("/checkout/shipping", (req, res) => {
+  res.json(checkout.SHIPPING);
+});
 
 // ---------- F05 + F47: Đặt hàng ----------
 router.post("/orders", requireLogin, (req, res) => {
@@ -29,58 +60,29 @@ router.post("/orders", requireLogin, (req, res) => {
   const recipientName = v.cleanText(body.recipientName, { field: "recipientName", label: "Họ tên người nhận", min: 2, max: 60 });
   const phone = String(body.phone || "").replace(/[\s.]/g, "");
   if (!/^(0|\+84)\d{9}$/.test(phone)) throw new ApiError(400, "Số điện thoại gồm 10 số, bắt đầu bằng 0.", { field: "phone" });
-  const delivery = body.delivery === "pickup" ? "pickup" : "ship";
+  const { delivery, shipRegion } = readDelivery(body);
   const address = delivery === "ship" ? v.cleanText(body.address, { field: "address", label: "Địa chỉ giao hàng", min: 10, max: 200 }) : "";
-  const payment = body.payment === "transfer" ? "transfer" : "cod";
+  const payment = PAYMENTS.includes(body.payment) ? body.payment : "cod";
 
-  const inputItems = Array.isArray(body.items) ? body.items : [];
-  if (!inputItems.length || inputItems.length > 50) throw new ApiError(400, "Giỏ hàng đang trống.");
-
+  // Tính tiền và tạo đơn trong CÙNG một giao dịch: hai người dùng lượt voucher cuối cùng
+  // cùng lúc thì chỉ một người được (SQLite xử lý lần lượt từng giao dịch ghi).
   const order = transaction(() => {
-    const lines = [];
-    const seenListings = new Set();
-
-    for (const item of inputItems) {
-      if (item.type === "listing") {
-        // Tin ký gửi: số lượng luôn là 1, giá lấy từ server
-        const row = c.findListing(item.id);
-        const code = c.listingCode(row.id);
-        if (seenListings.has(row.id)) continue;
-        seenListings.add(row.id);
-        if (row.seller_id === req.user.id) throw new ApiError(400, `${code} là tin của chính bạn.`);
-        let price;
-        if (row.status === "active") price = row.list_price;
-        else if (row.status === "held" && row.hold_buyer_id === req.user.id) price = row.hold_price; // giá đã chốt khi trả giá (F55)
-        else throw new ApiError(409, `Tin ký gửi ${code} (${row.card_name}) không còn bán. Hãy xóa khỏi giỏ.`, { code: "LISTING_UNAVAILABLE", data: { listingId: row.id } });
-        lines.push({ kind: "listing", listingId: row.id, name: `${row.card_name} · ${row.card_number} (${code})`, image: row.image, price, quantity: 1 });
-      } else {
-        // Sản phẩm của shop: giá lấy từ js/data/products.js, không tin giá trình duyệt gửi
-        const product = findProduct(item.id);
-        const quantity = Number(item.quantity);
-        if (!product) throw new ApiError(400, "Có sản phẩm không còn tồn tại trong giỏ.");
-        if (!Number.isInteger(quantity) || quantity < 1) throw new ApiError(400, "Số lượng không hợp lệ.");
-        const stock = getStock(product.id);
-        if (quantity > stock) throw new ApiError(409, `"${product.name}" chỉ còn ${stock} sản phẩm.`);
-        lines.push({ kind: "product", productId: product.id, name: product.name, image: product.image, price: product.price, quantity });
-      }
-    }
-    if (!lines.length) throw new ApiError(400, "Giỏ hàng đang trống.");
-
-    const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
-    const shippingFee = delivery === "ship" ? o.SHIPPING_FEE : 0;
+    const q = checkout.quote({ items: body.items, user: req.user, delivery, shipRegion, voucherCode: body.voucherCode });
     const now = nowIso();
     const result = db
       .prepare(
-        `INSERT INTO orders (user_id, client_key, recipient_name, phone, delivery, address, payment, subtotal, shipping_fee, total, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO orders (user_id, client_key, recipient_name, phone, delivery, address, payment, subtotal, voucher_id, voucher_code,
+           discount, ship_region, shipping_fee, total, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       )
-      .run(req.user.id, clientKey, recipientName, phone, delivery, address, payment, subtotal, shippingFee, subtotal + shippingFee, now, now);
+      .run(req.user.id, clientKey, recipientName, phone, delivery, address, payment, q.subtotal,
+        q.voucher ? q.voucher.id : null, q.voucher ? q.voucher.code : null, q.discount, q.shipRegion, q.shippingFee, q.total, now, now);
     const orderId = Number(result.lastInsertRowid);
 
     const insertItem = db.prepare(
       "INSERT INTO order_items (order_id, kind, product_id, listing_id, name, image, price, quantity) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
     );
-    for (const line of lines) {
+    for (const line of q.lines) {
       insertItem.run(orderId, line.kind, line.productId || null, line.listingId || null, line.name, line.image, line.price, line.quantity);
       // F47: có đơn thì tin bị giữ
       if (line.kind === "listing") db.prepare("UPDATE listings SET status = 'reserved', order_id = ? WHERE id = ?").run(orderId, line.listingId);

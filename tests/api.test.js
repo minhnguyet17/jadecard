@@ -41,9 +41,14 @@ test.after(() => {
 // Một "trình duyệt" nhỏ: tự giữ cookie giữa các lần gọi
 function createClient() {
   let cookie = "";
+  let csrf = "";
   async function call(method, url, body) {
+    // Như trình duyệt: lấy mã CSRF một lần, gửi kèm mọi yêu cầu thay đổi dữ liệu (server/csrf.js)
+    if (method !== "GET" && !csrf) await call("GET", "/api/csrf");
     const options = { method, headers: {} };
-    if (cookie) options.headers.cookie = cookie;
+    const cookies = [cookie, csrf ? "csrf=" + csrf : ""].filter(Boolean).join("; ");
+    if (cookies) options.headers.cookie = cookies;
+    if (method !== "GET") options.headers["x-csrf-token"] = csrf;
     if (body instanceof FormData) {
       options.body = body;
     } else if (body !== undefined) {
@@ -56,6 +61,7 @@ function createClient() {
       const [pair] = line.split(";");
       const [name, value] = pair.split("=");
       if (name === "sid") cookie = value ? "sid=" + value : "";
+      if (name === "csrf" && value) csrf = value;
     }
     const data = await response.json().catch(() => ({}));
     return { status: response.status, data };
@@ -65,6 +71,7 @@ function createClient() {
     post: (url, body) => call("POST", url, body === undefined ? {} : body),
     patch: (url, body) => call("PATCH", url, body),
     put: (url, body) => call("PUT", url, body),
+    del: (url) => call("DELETE", url),
     login: (email) => call("POST", "/api/auth/login", { email, password: DEMO_PASSWORD }),
   };
 }
@@ -603,7 +610,7 @@ test("API-24 F05/F47/F20 đặt hàng: chống đặt 2 lần, giữ tin ký g�
   const bao = await loggedIn("bao@example.com");
   const order = {
     items: [{ type: "listing", id: 9 }, { type: "product", id: 15, quantity: 2 }],
-    recipientName: "Bảo TCG", phone: "0901234567", delivery: "ship", address: "45 Đường Mẫu, Quận 3, TP.HCM", payment: "cod", clientKey: "bao-order-0001",
+    recipientName: "Bảo TCG", phone: "0901234567", delivery: "ship", shipRegion: "hcm", address: "45 Đường Mẫu, Quận 3, TP.HCM", payment: "cod", clientKey: "bao-order-0001",
   };
   const badPhone = await bao.post("/api/orders", { ...order, phone: "12345", clientKey: "bao-order-bad" });
   assert.equal(badPhone.data.field, "phone");
@@ -614,7 +621,9 @@ test("API-24 F05/F47/F20 đặt hàng: chống đặt 2 lần, giữ tin ký g�
 
   const created = await bao.post("/api/orders", order);
   assert.equal(created.status, 201);
-  assert.equal(created.data.order.total, 5000000 + 2 * 120000 + 30000); // giá đã chốt + pack + phí ship
+  // giá đã chốt + 2 pack; tiền hàng từ 1.000.000 ₫ nên miễn phí ship (quy tắc phí ship 12/2026)
+  assert.equal(created.data.order.total, 5000000 + 2 * 120000);
+  assert.equal(created.data.order.shippingFee, 0);
   const again = await bao.post("/api/orders", order);
   assert.equal(again.data.duplicate, true);
   assert.equal(again.data.order.id, created.data.order.id); // bấm 2 lần không tạo 2 đơn
@@ -830,4 +839,308 @@ test("API-32 OTP chế độ lập trình: không bao giờ lộ mã khi chạy 
   assert.equal(res.status, 200);
   assert.equal(res.data.enabled, false);
   assert.equal(res.data.code, undefined);
+});
+
+// ======================================================================
+// QUẢN TRỊ DANH MỤC, NGƯỜI DÙNG, DASHBOARD (bổ sung 30/11/2026)
+// ======================================================================
+
+test("API-33 Admin CRUD sản phẩm: thêm / sửa / ẩn / xóa, giá gốc > giá bán, js/data/products.js sinh từ CSDL", async () => {
+  const admin = await loggedIn("admin@jadecard.test");
+  const member = await loggedIn("kenjiro@example.com");
+  const catalog = await admin.get("/api/admin/products");
+  assert.equal(catalog.status, 200);
+  assert.equal(catalog.data.products.length, 15);
+  const sealed = catalog.data.categories.find((c) => c.kind === "sealed");
+  const single = catalog.data.categories.find((c) => c.kind === "single");
+  const sv08 = catalog.data.sets.find((s) => s.code === "sv08");
+
+  // Thành viên không gọi được API quản trị
+  assert.equal((await member.get("/api/admin/products")).status, 403);
+  assert.equal((await createClient().get("/api/admin/products")).status, 401);
+
+  const base = { name: "Booster Bundle Surging Sparks", categoryId: sealed.id, setId: sv08.id, price: 650000, stock: 10, description: "6 gói", image: "images/sealed/booster-pack.svg" };
+  // Dữ liệu sai
+  assert.equal((await admin.post("/api/admin/products", { ...base, price: 0 })).data.field, "price");
+  assert.equal((await admin.post("/api/admin/products", { ...base, comparePrice: 600000 })).data.field, "comparePrice");
+  assert.equal((await admin.post("/api/admin/products", { ...base, image: "../server/db.js" })).data.field, "images");
+  assert.equal((await admin.post("/api/admin/products", { ...base, categoryId: single.id })).data.field, "number"); // thẻ lẻ cần số thẻ
+
+  const created = await admin.post("/api/admin/products", { ...base, comparePrice: 750000 });
+  assert.equal(created.status, 201);
+  const id = created.data.product.id;
+  assert.equal(created.data.product.discountPercent, 13);
+  assert.equal(created.data.product.stock, 10);
+
+  // Giao diện thấy ngay sản phẩm mới
+  const script = await fetch(baseUrl + "/js/data/products.js").then((r) => r.text());
+  assert.match(script, /Booster Bundle Surging Sparks/);
+
+  const edited = await admin.put("/api/admin/products/" + id, { ...base, name: "Booster Bundle SSP", price: 620000, stock: 7 });
+  assert.equal(edited.data.product.name, "Booster Bundle SSP");
+  assert.equal(edited.data.product.comparePrice, null);
+  assert.equal(stockOf(id), 7);
+
+  // Ẩn → khách không đặt mua được
+  await admin.post("/api/admin/products/" + id + "/visibility", { active: false });
+  const order = { items: [{ type: "product", id, quantity: 1 }], recipientName: "Kenjiro", phone: "0901234567", delivery: "pickup", payment: "cod", clientKey: "kenji-hidden-01" };
+  assert.equal((await member.post("/api/orders", order)).status, 400);
+  assert.doesNotMatch(await fetch(baseUrl + "/js/data/products.js").then((r) => r.text()), /Booster Bundle SSP/);
+
+  // Đã có trong đơn hàng thì không xóa được, chỉ ẩn
+  assert.equal((await admin.del("/api/admin/products/15")).status, 409);
+  assert.equal((await admin.del("/api/admin/products/" + id)).status, 200);
+  assert.equal((await admin.get("/api/admin/products")).data.products.length, 15);
+});
+
+test("API-34 Admin danh mục và nhóm sản phẩm (bộ thẻ): trùng tên bị chặn, còn sản phẩm thì không xóa", async () => {
+  const admin = await loggedIn("admin@jadecard.test");
+  const catalog = (await admin.get("/api/admin/products")).data;
+  const single = catalog.categories.find((c) => c.kind === "single");
+
+  assert.equal((await admin.post("/api/admin/categories", { name: "thẻ lẻ" })).status, 409); // trùng, không phân biệt hoa thường
+  const cat = await admin.post("/api/admin/categories", { name: "Phụ kiện", kind: "sealed", description: "Sleeve, binder" });
+  assert.equal(cat.status, 201);
+  assert.equal((await admin.put("/api/admin/categories/" + cat.data.id, { name: "Phụ kiện bảo quản", kind: "sealed" })).status, 200);
+  assert.equal((await admin.del("/api/admin/categories/" + single.id)).status, 409); // còn sản phẩm
+  assert.equal((await admin.del("/api/admin/categories/" + cat.data.id)).status, 200);
+
+  assert.equal((await admin.post("/api/admin/sets", { code: "SV08", name: "Trùng" })).status, 409);
+  assert.equal((await admin.post("/api/admin/sets", { code: "sv 09", name: "Sai mã" })).data.field, "code");
+  const set = await admin.post("/api/admin/sets", { code: "sv09", name: "Journey Together" });
+  assert.equal(set.status, 201);
+  const sv08 = catalog.sets.find((s) => s.code === "sv08");
+  assert.equal((await admin.del("/api/admin/sets/" + sv08.id)).status, 409);
+  assert.equal((await admin.del("/api/admin/sets/" + set.data.id)).status, 200);
+});
+
+test("API-35 Admin người dùng và dashboard: đổi vai trò, khóa tài khoản, không tự khóa mình; KPI đúng", async () => {
+  const admin = await loggedIn("admin@jadecard.test");
+  const users = (await admin.get("/api/admin/users?q=tuan")).data.users;
+  assert.equal(users.length, 1);
+  const tuan = users[0];
+  assert.equal("email" in tuan, true);
+  // Ký tự % không phải ký tự đại diện
+  assert.equal((await admin.get("/api/admin/users?q=%25")).data.users.length, 0);
+
+  const me = (await admin.get("/api/admin/users?role=admin")).data.users.find((u) => u.isMe);
+  assert.equal((await admin.post("/api/admin/users/" + me.id, { banned: true })).status, 400);
+  assert.equal((await admin.post("/api/admin/users/" + tuan.id, { role: "superadmin" })).data.field, "role");
+
+  const tuanClient = await loggedIn("tuan@example.com");
+  assert.equal((await admin.post("/api/admin/users/" + tuan.id, { role: "mod" })).status, 200);
+  assert.equal((await admin.post("/api/admin/users/" + tuan.id, { banned: true })).status, 200);
+  assert.equal((await tuanClient.get("/api/auth/me")).data.user, null); // bị đăng xuất ngay
+  await admin.post("/api/admin/users/" + tuan.id, { banned: false, role: "member" });
+
+  const dash = await admin.get("/api/admin/dashboard?days=7");
+  assert.equal(dash.status, 200);
+  const expected = db.prepare("SELECT COALESCE(SUM(total), 0) AS t FROM orders WHERE status = 'completed'").get().t;
+  assert.equal(dash.data.kpi.revenue, expected);
+  assert.equal(dash.data.kpi.orderCount, db.prepare("SELECT COUNT(*) AS n FROM orders").get().n);
+  assert.equal(dash.data.revenueByDay.length, 7);
+  assert.ok(Array.isArray(dash.data.bestSellers));
+  assert.equal((await tuanClient.get("/api/admin/dashboard")).status, 401);
+});
+
+// ======================================================================
+// CSRF, VOUCHER, PHÍ SHIP, FLASH SALE, ĐÁNH GIÁ SẢN PHẨM, TÀI KHOẢN, KHUNG VNPAY (bổ sung 12/2026)
+// ======================================================================
+
+// Đặt hàng nhanh cho các bài test bên dưới
+function orderBody(key, items, extra = {}) {
+  return { items, recipientName: "Người Nhận", phone: "0901234567", delivery: "pickup", payment: "cod", clientKey: key, ...extra };
+}
+
+// Admin đẩy một đơn tới Hoàn thành (xác nhận → sẵn sàng → hoàn thành)
+async function completeOrder(admin, orderId) {
+  await admin.post("/api/admin/orders/" + orderId + "/action", { action: "confirm" });
+  await admin.post("/api/admin/orders/" + orderId + "/action", { action: "advance" });
+  const done = await admin.post("/api/admin/orders/" + orderId + "/action", { action: "advance" });
+  assert.equal(done.data.order.status, "completed");
+}
+
+test("API-36 CSRF: thiếu / sai mã X-CSRF-Token hoặc Origin lạ thì bị chặn; GET không cần mã", async () => {
+  const send = (headers, cookie) =>
+    fetch(baseUrl + "/api/auth/login", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}), ...headers },
+      body: JSON.stringify({ email: "kenjiro@example.com", password: DEMO_PASSWORD }),
+    });
+  const first = await fetch(baseUrl + "/api/csrf");
+  const token = (await first.json()).token;
+  assert.match(token, /^[a-f0-9]{64}$/);
+  const cookie = "csrf=" + token;
+
+  const noHeader = await send({}, cookie);
+  assert.equal(noHeader.status, 403);
+  assert.equal((await noHeader.json()).code, "CSRF");
+  assert.equal((await send({ "x-csrf-token": "a".repeat(64) }, cookie)).status, 403); // mã sai
+  assert.equal((await send({ "x-csrf-token": token })).status, 403); // có header nhưng không có cookie
+  const evil = await send({ "x-csrf-token": token, origin: "https://trang-lua-dao.example" }, cookie);
+  assert.equal((await evil.json()).code, "CSRF_ORIGIN");
+  assert.equal((await send({ "x-csrf-token": token, origin: baseUrl }, cookie)).status, 200);
+});
+
+test("API-37 Phí ship theo khu vực: TP.HCM 20k, tỉnh khác 35k, từ 1 triệu miễn phí, nhận tại cửa hàng 0đ", async () => {
+  const kenji = await loggedIn("kenjiro@example.com");
+  const items = [{ type: "product", id: 15, quantity: 1 }]; // 120.000 ₫
+  const quote = (extra) => kenji.post("/api/checkout/quote", { items, ...extra });
+  assert.equal((await quote({ delivery: "ship", shipRegion: "hcm" })).data.shippingFee, 20000);
+  assert.equal((await quote({ delivery: "ship", shipRegion: "other" })).data.total, 120000 + 35000);
+  assert.equal((await quote({ delivery: "ship" })).data.field, "shipRegion");
+  assert.equal((await quote({ delivery: "pickup" })).data.shippingFee, 0);
+  const big = await kenji.post("/api/checkout/quote", { items: [{ type: "product", id: 12, quantity: 1 }], delivery: "ship", shipRegion: "other" });
+  assert.equal(big.data.shippingFee, 0); // 3.890.000 ₫ ≥ 1.000.000 ₫
+  assert.equal((await createClient().post("/api/checkout/quote", { items })).status, 401);
+});
+
+test("API-38 Voucher: kiểm tra tồn tại, thời hạn, đối tượng, đơn tối thiểu, số lượt, mức giảm; hủy đơn trả lại lượt", async () => {
+  const kenji = await loggedIn("kenjiro@example.com");
+  const admin = await loggedIn("admin@jadecard.test");
+  const packs = (n) => [{ type: "product", id: 15, quantity: n }]; // 120.000 ₫ / pack
+  const quote = (client, items, code) => client.post("/api/checkout/quote", { items, delivery: "pickup", voucherCode: code });
+
+  // 1. Không tồn tại / 2. hết hạn
+  assert.equal((await quote(kenji, packs(3), "KHONGCO")).data.code, "VOUCHER_NOT_FOUND");
+  assert.equal((await quote(kenji, packs(3), "blackfriday")).data.code, "VOUCHER_EXPIRED");
+  // 4. Đơn tối thiểu 300.000 ₫ (2 pack = 240.000 ₫)
+  assert.equal((await quote(kenji, packs(2), "JADE10")).data.code, "VOUCHER_MIN_ORDER");
+  // 6. Mức giảm: 10% của 360.000 = 36.000; mã viết thường vẫn nhận
+  const ok = await quote(kenji, packs(3), "jade10");
+  assert.equal(ok.status, 200);
+  assert.deepEqual([ok.data.discount, ok.data.total], [36000, 324000]);
+  // Trần giảm: SPARKS15 = 15% của 3.890.000 = 583.500 → tối đa 300.000
+  const cap = await quote(kenji, [{ type: "product", id: 12, quantity: 1 }], "SPARKS15");
+  assert.equal(cap.data.discount, 300000);
+  // Thẻ ký gửi không được giảm
+  const kenjiId = db.prepare("SELECT id FROM users WHERE email = 'kenjiro@example.com'").get().id;
+  const activeListing = db.prepare("SELECT id FROM listings WHERE status = 'active' AND seller_id <> ? LIMIT 1").get(kenjiId).id;
+  const listingOnly = await quote(kenji, [{ type: "listing", id: activeListing }], "JADE10");
+  assert.equal(listingOnly.data.code, "VOUCHER_NO_ELIGIBLE_ITEMS");
+  // 3. Đối tượng: NEWBIE50K chỉ cho khách chưa có đơn
+  assert.equal((await quote(kenji, packs(2), "NEWBIE50K")).data.code, "VOUCHER_AUDIENCE");
+  const nam = await loggedIn("nam@example.com");
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM orders WHERE user_id = (SELECT id FROM users WHERE email = 'nam@example.com')").get().n, 0);
+  assert.equal((await quote(nam, packs(2), "NEWBIE50K")).data.discount, 50000);
+
+  // Đặt hàng có voucher: đơn lưu mã, tiền giảm, tổng đúng
+  const placed = await kenji.post("/api/orders", orderBody("kenji-voucher-01", packs(3), { voucherCode: "JADE10" }));
+  assert.equal(placed.status, 201);
+  assert.deepEqual([placed.data.order.voucherCode, placed.data.order.discount, placed.data.order.total], ["JADE10", 36000, 324000]);
+  // 5. Mỗi khách 1 lượt
+  assert.equal((await quote(kenji, packs(3), "JADE10")).data.code, "VOUCHER_USER_LIMIT");
+  assert.equal((await kenji.post("/api/orders", orderBody("kenji-voucher-02", packs(3), { voucherCode: "JADE10" }))).status, 400);
+  // Hủy đơn → trả lại lượt
+  assert.equal((await kenji.post("/api/orders/" + placed.data.order.id + "/cancel")).status, 200);
+  assert.equal((await quote(kenji, packs(3), "JADE10")).status, 200);
+
+  // 5. Tổng lượt: Admin giới hạn 1 lượt, đã có người dùng → người khác hết lượt
+  const jade = (await admin.get("/api/admin/vouchers")).data.vouchers.find((v) => v.code === "JADE10");
+  await kenji.post("/api/orders", orderBody("kenji-voucher-03", packs(3), { voucherCode: "JADE10" }));
+  db.prepare("UPDATE vouchers SET usage_limit = 1 WHERE id = ?").run(jade.id);
+  const son = await loggedIn("son@example.com");
+  assert.equal((await quote(son, packs(3), "JADE10")).data.code, "VOUCHER_LIMIT");
+  // 1. Admin tắt voucher → như không tồn tại
+  await admin.post("/api/admin/vouchers/" + jade.id + "/active", { active: false });
+  assert.equal((await quote(son, packs(3), "JADE10")).data.code, "VOUCHER_NOT_FOUND");
+  db.prepare("UPDATE vouchers SET usage_limit = 100, active = 1 WHERE id = ?").run(jade.id);
+});
+
+test("API-39 Admin voucher và banner: dữ liệu sai bị chặn, voucher đã dùng không xóa được, banner chỉ link nội bộ", async () => {
+  const admin = await loggedIn("admin@jadecard.test");
+  const member = await loggedIn("son@example.com");
+  const base = { code: "TET2027", type: "percent", value: 20, maxDiscount: 150000, minOrder: 500000, startsAt: "2027-01-20T00:00", endsAt: "2027-02-10T23:59", perUserLimit: 1 };
+  assert.equal((await member.post("/api/admin/vouchers", base)).status, 403);
+  assert.equal((await admin.post("/api/admin/vouchers", { ...base, code: "tết 2027" })).data.field, "code");
+  assert.equal((await admin.post("/api/admin/vouchers", { ...base, value: 95 })).data.field, "value");
+  assert.equal((await admin.post("/api/admin/vouchers", { ...base, endsAt: "2027-01-01T00:00" })).data.field, "endsAt");
+  const created = await admin.post("/api/admin/vouchers", base);
+  assert.equal(created.status, 201);
+  assert.equal(created.data.voucher.startsAt, "2027-01-19T17:00:00.000Z"); // 00:00 giờ VN
+  assert.equal((await admin.post("/api/admin/vouchers", base)).status, 409); // trùng mã
+  // Chưa tới ngày áp dụng
+  const quote = await member.post("/api/checkout/quote", { items: [{ type: "product", id: 12, quantity: 1 }], delivery: "pickup", voucherCode: "TET2027" });
+  assert.equal(quote.data.code, "VOUCHER_NOT_STARTED");
+  assert.equal((await admin.del("/api/admin/vouchers/" + created.data.voucher.id)).status, 200);
+  const used = (await admin.get("/api/admin/vouchers")).data.vouchers.find((v) => v.code === "JADE10");
+  assert.equal((await admin.del("/api/admin/vouchers/" + used.id)).status, 409);
+
+  const banner = { title: "Sự kiện thử", image: "images/sealed/tin.svg", link: "products.html?sale=1", startsAt: "2026-01-01T00:00", endsAt: "2030-01-01T00:00" };
+  assert.equal((await admin.post("/api/admin/promotions", { ...banner, link: "javascript:alert(1)" })).data.field, "link");
+  assert.equal((await admin.post("/api/admin/promotions", { ...banner, link: "https://lua-dao.example/x.html" })).data.field, "link");
+  assert.equal((await admin.post("/api/admin/promotions", { ...banner, voucherCode: "KHONGCO" })).data.field, "voucherCode");
+  const b = await admin.post("/api/admin/promotions", banner);
+  assert.equal(b.status, 201);
+  const pub = (await createClient().get("/api/promotions")).data.promotions;
+  assert.ok(pub.some((p) => p.title === "Sự kiện thử"));
+  await admin.put("/api/admin/promotions/" + b.data.promotion.id, { ...banner, active: false });
+  assert.ok(!(await createClient().get("/api/promotions")).data.promotions.some((p) => p.title === "Sự kiện thử"));
+  assert.ok((await createClient().get("/api/vouchers/public")).data.vouchers.every((v) => v.code !== "BLACKFRIDAY"));
+});
+
+test("API-40 Flash sale: còn hạn thì bán giá giảm, hết hạn tự về giá gốc (cả khi đặt hàng)", async () => {
+  const kenji = await loggedIn("kenjiro@example.com");
+  const quote = () => kenji.post("/api/checkout/quote", { items: [{ type: "product", id: 12, quantity: 1 }], delivery: "pickup" });
+  assert.equal((await quote()).data.subtotal, 3890000);
+  const script = await fetch(baseUrl + "/js/data/products.js").then((r) => r.text());
+  assert.match(script, /"saleEndsAt": "20/);
+  const old = db.prepare("SELECT sale_ends_at FROM products WHERE id = 12").get().sale_ends_at;
+  db.prepare("UPDATE products SET sale_ends_at = '2020-01-01T00:00:00.000Z' WHERE id = 12").run();
+  assert.equal((await quote()).data.subtotal, 4290000); // giá gốc
+  db.prepare("UPDATE products SET sale_ends_at = ? WHERE id = 12").run(old);
+});
+
+test("API-41 Đánh giá sản phẩm: chỉ người đã nhận hàng, mỗi người 1 lần, 1–5 sao; điểm trung bình hiện ở sản phẩm", async () => {
+  const admin = await loggedIn("admin@jadecard.test");
+  const huy = await loggedIn("bao@example.com");
+  assert.equal((await huy.get("/api/products/14/reviews")).data.myState, "not_bought");
+  assert.equal((await huy.post("/api/products/14/reviews", { stars: 5 })).status, 403);
+  assert.equal((await createClient().get("/api/products/14/reviews")).data.myState, "guest");
+
+  const placed = await huy.post("/api/orders", orderBody("bao-review-01", [{ type: "product", id: 14, quantity: 1 }]));
+  await completeOrder(admin, placed.data.order.id);
+  assert.equal((await huy.get("/api/products/14/reviews")).data.myState, "can_review");
+  assert.equal((await huy.post("/api/products/14/reviews", { stars: 6 })).data.field, "stars");
+  assert.equal((await huy.post("/api/products/14/reviews", { stars: 4, comment: "Hộp đẹp, giao nhanh" })).status, 201);
+  assert.equal((await huy.post("/api/products/14/reviews", { stars: 5 })).status, 409);
+  const reviews = (await createClient().get("/api/products/14/reviews")).data;
+  assert.deepEqual([reviews.count, reviews.average, reviews.reviews[0].author], [1, 4, "Bao_TCG"]);
+  assert.equal("email" in reviews.reviews[0], false);
+  assert.match(await fetch(baseUrl + "/js/data/products.js").then((r) => r.text()), /"ratingCount": 1/);
+});
+
+test("API-42 Tài khoản: sửa SĐT / địa chỉ có kiểm tra; đổi mật khẩu cần mật khẩu cũ và đăng xuất thiết bị khác", async () => {
+  const minh = await loggedIn("minh@example.com");
+  const otherDevice = await loggedIn("minh@example.com");
+  assert.equal((await minh.put("/api/account", { phone: "123" })).data.field, "phone");
+  assert.equal((await minh.put("/api/account", { phone: "0909000111", address: "ngắn" })).data.field, "address");
+  assert.equal((await minh.put("/api/account", { phone: "0909000111", address: "12 Lê Lợi, Quận 1, TP.HCM", shipRegion: "hcm" })).status, 200);
+  const me = (await minh.get("/api/account")).data;
+  assert.deepEqual([me.account.phone, me.account.shipRegion, me.account.email], ["0909000111", "hcm", "minh@example.com"]);
+  assert.equal((await createClient().get("/api/account")).status, 401);
+
+  assert.equal((await minh.post("/api/account/password", { currentPassword: "sai-mat-khau", newPassword: "matkhaumoi123" })).data.field, "currentPassword");
+  assert.equal((await minh.post("/api/account/password", { currentPassword: DEMO_PASSWORD, newPassword: "ngan" })).data.field, "newPassword");
+  assert.equal((await minh.post("/api/account/password", { currentPassword: DEMO_PASSWORD, newPassword: "matkhaumoi123" })).status, 200);
+  assert.equal((await minh.get("/api/auth/me")).data.user.displayName, "Minh_CardVault"); // phiên hiện tại vẫn dùng được
+  assert.equal((await otherDevice.get("/api/auth/me")).data.user, null); // thiết bị khác bị đăng xuất
+  await loggedIn("minh@example.com", "matkhaumoi123"); // mật khẩu mới đăng nhập được
+});
+
+test("API-43 Khung VNPay: chỉ đơn VNPay của chính mình; chưa cấu hình báo 503; Admin không xác nhận đơn VNPay chưa trả tiền", async () => {
+  const son = await loggedIn("son@example.com");
+  const kenji = await loggedIn("kenjiro@example.com");
+  const admin = await loggedIn("admin@jadecard.test");
+  const vnpayOrder = await son.post("/api/orders", orderBody("son-vnpay-01", [{ type: "product", id: 15, quantity: 1 }], { payment: "vnpay" }));
+  assert.equal(vnpayOrder.data.order.payment, "vnpay");
+  assert.equal(vnpayOrder.data.order.canPay, true);
+  const codOrder = await son.post("/api/orders", orderBody("son-cod-01", [{ type: "product", id: 15, quantity: 1 }]));
+
+  assert.equal((await kenji.post("/api/payments/vnpay/create", { orderId: vnpayOrder.data.order.id })).status, 403);
+  assert.equal((await son.post("/api/payments/vnpay/create", { orderId: codOrder.data.order.id })).status, 400);
+  const notConfigured = await son.post("/api/payments/vnpay/create", { orderId: vnpayOrder.data.order.id });
+  assert.equal(notConfigured.data.code, "VNPAY_NOT_CONFIGURED"); // bộ test không có khóa VNPay
+  assert.equal((await admin.post("/api/admin/orders/" + vnpayOrder.data.order.id + "/action", { action: "confirm" })).status, 400);
+  assert.equal((await kenji.get("/api/payments/orders/" + vnpayOrder.data.order.id)).status, 403);
 });

@@ -6,11 +6,11 @@
 //   - Khi đăng / sửa bài, server đọc các #... trong nội dung, cái nào khớp bảng tags
 //     thì ghi vào post_tags. Gõ tay đúng hashtag đã có cũng được nhận diện.
 //   - Giao diện biến hashtag thành link + thẻ mời mua (CTA) nếu shop có bán thẻ đó
-//     hoặc pack / box của bộ đó (đối chiếu với js/data/products.js).
+//     hoặc pack / box của bộ đó (đối chiếu với bảng products).
 // ======================================================================
 const { db, nowIso } = require("./db");
 const { ApiError } = require("./errors");
-const { products } = require("./products");
+const { listProducts } = require("./products");
 
 const TCGDEX_API = "https://api.tcgdex.net/v2/en";
 const MAX_TAGS_PER_POST = 10;
@@ -173,7 +173,7 @@ function shopSuggestions(query) {
   const result = [];
   const seen = new Set();
 
-  for (const product of products) {
+  for (const product of listProducts()) {
     if (product.cardId && (matches(product.name) || matches(product.set))) {
       const key = "card:" + product.cardId;
       if (!seen.has(key)) {

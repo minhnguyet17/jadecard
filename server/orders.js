@@ -13,7 +13,7 @@ const { ApiError } = require("./errors");
 const { getStock } = require("./products");
 const { commissionFor } = require("./consign");
 
-const SHIPPING_FEE = 30000;
+const PAYMENT_LABELS = { cod: "Trả tiền khi nhận hàng (COD)", transfer: "Chuyển khoản", vnpay: "VNPay" };
 
 const STATUS_LABELS = {
   pending: "Chờ xác nhận",
@@ -63,11 +63,18 @@ function orderView(order, withCustomer) {
     statusLabel: STATUS_LABELS[order.status],
     paymentStatus: order.payment_status,
     paymentLabel: order.payment_status === "paid" ? "Đã thanh toán" : "Chưa thanh toán",
+    paidAt: order.paid_at,
     delivery: order.delivery,
     payment: order.payment,
+    paymentMethodLabel: PAYMENT_LABELS[order.payment],
     subtotal: order.subtotal,
+    voucherCode: order.voucher_code,
+    discount: order.discount,
+    shipRegion: order.ship_region,
     shippingFee: order.shipping_fee,
     total: order.total,
+    // VNPay chưa trả xong thì khách được bấm thanh toán lại
+    canPay: order.payment === "vnpay" && order.payment_status !== "paid" && order.status !== "cancelled" && order.status !== "completed",
     adminNote: order.admin_note,
     createdAt: order.created_at,
     updatedAt: order.updated_at,
@@ -87,6 +94,10 @@ function setStatus(orderId, status, extraSql = "", extraParams = []) {
 // ---------- Admin xác nhận đơn: kiểm tra và trừ kho, tin ký gửi chuyển "Đã bán" ----------
 function confirmOrder(order) {
   if (order.status !== "pending") throw new ApiError(400, "Chỉ xác nhận được đơn đang Chờ xác nhận.");
+  // Đơn chọn VNPay: chỉ xác nhận (giữ hàng, giao) khi tiền đã về
+  if (order.payment === "vnpay" && order.payment_status !== "paid") {
+    throw new ApiError(400, "Đơn thanh toán VNPay chưa trả tiền, chưa xác nhận được.");
+  }
   const items = orderItems(order.id);
 
   transaction(() => {
@@ -113,8 +124,8 @@ function advanceOrder(order) {
     setStatus(order.id, order.delivery === "ship" ? "shipping" : "ready");
   } else if (order.status === "shipping" || order.status === "ready") {
     // COD: nhận hàng là trả tiền → đánh dấu đã thanh toán
-    const paid = order.payment === "cod" ? ", payment_status = 'paid'" : "";
-    setStatus(order.id, "completed", paid);
+    if (order.payment === "cod" && order.payment_status !== "paid") setStatus(order.id, "completed", ", payment_status = 'paid', paid_at = ?", [nowIso()]);
+    else setStatus(order.id, "completed");
   } else {
     throw new ApiError(400, `Đơn ở trạng thái "${STATUS_LABELS[order.status]}" không chuyển tiếp được.`);
   }
@@ -151,4 +162,4 @@ function cancelOrder(order, note) {
   });
 }
 
-module.exports = { SHIPPING_FEE, STATUS_LABELS, orderCode, findOrder, orderItems, orderView, confirmOrder, advanceOrder, cancelOrder };
+module.exports = { PAYMENT_LABELS, STATUS_LABELS, orderCode, findOrder, orderItems, orderView, confirmOrder, advanceOrder, cancelOrder };

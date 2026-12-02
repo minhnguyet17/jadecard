@@ -13,7 +13,7 @@
     "dev": "npm start",
     "db:reset": "node server/seed.js --reset",
     "sync:layout": "node scripts/sync-layout.js",
-    "test": "node --test tests/api.test.js",
+    "test": "node --test tests/api.test.js tests/payment.test.js",
     "mail:test": "node scripts/test-mail.js"
   },
   "dependencies": {
