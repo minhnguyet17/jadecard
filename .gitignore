@@ -20,4 +20,4 @@ dist/
 ~$*
 
 # CSDL SQLite và ảnh người dùng tải lên (tạo lại bằng: npm run db:reset)
-data/
+/data/
