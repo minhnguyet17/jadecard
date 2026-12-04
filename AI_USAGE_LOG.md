@@ -434,8 +434,8 @@ Claude Code (Claude Opus 5.5, Anthropic), 04/12/2026.
 ### Mục tiêu
 Hoàn tất phương thức thanh toán online bắt buộc: ký dữ liệu, tạo URL thanh toán, kiểm tra chữ ký, xử lý kết quả Return URL / IPN.
 
-### Prompt chính
-- "Hãy hoàn thành phần code còn lại trong dự án giúp tôi … hãy hoàn tất, sau đó viết note lại cho 1 agent khác."
+### Yêu cầu chính (tóm tắt)
+- Hoàn tất phần code còn lại (phần lõi thanh toán VNPay) và viết ghi chú các bước tiếp theo.
 
 ### Kết quả đề xuất (AI viết code)
 - `server/vnpay.js`: `signData` (sắp xếp tên, mã hóa giá trị, dấu cách → `+`), `sign` (HMAC-SHA512 hex), `buildPaymentUrl` (13 tham số, số tiền × 100, hạn 15 phút), `verifySignature` (so sánh bằng `crypto.timingSafeEqual`).
@@ -462,8 +462,8 @@ Claude Code (Claude Opus 5.5, Anthropic), 04/12/2026.
 ### Mục tiêu
 Soạn bản nháp báo cáo `NhomXYZ.docx` theo cấu trúc mục 10 của quy định đồ án, và bài thuyết trình 17 slide.
 
-### Prompt chính
-- "À bài còn 1 file word, bạn hãy hỗ trợ nhé"; "hãy soạn nội dung, đừng format quá nhiều"; "Theo chuẩn của PDF luôn nhé".
+### Yêu cầu chính (tóm tắt)
+- Soạn báo cáo Word theo cấu trúc của file quy định đồ án (ưu tiên nội dung, định dạng sau) và slide thuyết trình.
 
 ### Kết quả đề xuất (AI viết)
 - Bản nháp báo cáo (khoảng 46 trang): bìa, bảng đánh giá mức độ tham gia (để trống phần sinh viên), mục lục, 5 chương, tài liệu tham khảo APA 7, phụ lục A–H. Nội dung lấy từ tài liệu và mã nguồn trong repo; chỗ cần ảnh hoặc thông tin cá nhân để `[...]`.

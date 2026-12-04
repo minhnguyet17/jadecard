@@ -124,6 +124,9 @@ Có thể nhờ AI soạn từng chương từ các file trên. Bạn đọc l�
 
 ## PHẦN B: Dành cho trợ lý AI
 
+- **Việc đầu tiên:** mở `THONG-TIN-NOP-BAI.example.md`, hỏi người dùng các thông tin trong đó, lưu vào `THONG-TIN-NOP-BAI.md` (không commit) rồi tự điền vào báo cáo, slide và `AI_USAGE_LOG.md`. Mục "phần tự làm" chỉ ghi đúng điều người dùng kể, không tự viết thay.
+- **Việc cuối cùng:** làm theo mục 3 của file đó, gồm việc xóa file này, file mẫu và dòng 📌 trong README. Giữ nguyên `AI_USAGE_LOG.md`, `CHANGELOG.md` và lịch sử commit.
+
 - **Người dùng không rành kỹ thuật.** Làm thay các lệnh, hướng dẫn từng bước bấm chuột, giải thích ngắn gọn. Thứ tự việc là Phần A, bước 1 → 7.
 - **Trạng thái:** `npm test` cho 50/50 (43 API + 7 VNPay). Đọc `AGENTS.md` (quy tắc code: JS thuần, SCSS, Express 5, `node:sqlite`, CSRF qua `apiRequest()`, `escapeHtml()`) trước khi sửa. Sửa gì cũng chạy lại `npm test`. Giữ nguyên tên và tham số các hàm trong `server/vnpay.js` và `handleVnpayResult` (`server/payments.js`), vì route và test gọi trực tiếp.
 - **Bí mật:** khóa VNPay chỉ nằm trong `.env` (đã có trong `.gitignore`) hoặc biến env trên Render. Không bao giờ commit, không dán vào báo cáo hay slide.

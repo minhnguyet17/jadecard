@@ -21,3 +21,6 @@ dist/
 
 # CSDL SQLite và ảnh người dùng tải lên (tạo lại bằng: npm run db:reset)
 /data/
+
+# Thông tin cá nhân khi nộp bài (họ tên, MSSV...) — không đưa lên repo public
+THONG-TIN-NOP-BAI.md
