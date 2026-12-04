@@ -60,9 +60,9 @@ function createVnpayPayment(order, user, ipAddr) {
 }
 
 // ----------------------------------------------------------------------
-// SINH VIÊN VIẾT: xử lý bộ tham số VNPay gửi về (req.query của return URL hoặc IPN)
+// Xử lý bộ tham số VNPay gửi về (req.query của return URL hoặc IPN)
 // Trả về: { ...một mã trong IPN, orderId (nếu tìm được), success (true nếu đã thanh toán) }
-// Các bước (chi tiết: docs/huong-dan-vnpay.md, Bước 5):
+// Các bước (giải thích: docs/huong-dan-vnpay.md, Bước 5):
 //   1. Chữ ký sai (vnpay.verifySignature)                  → IPN.invalidSignature
 //   2. Không có giao dịch txn_ref = vnp_TxnRef              → IPN.notFound
 //   3. vnp_Amount / 100 khác amount đã lưu                  → IPN.invalidAmount
@@ -74,8 +74,44 @@ function createVnpayPayment(order, user, ipAddr) {
 //   6. Trả IPN.ok
 // ----------------------------------------------------------------------
 function handleVnpayResult(query) {
-  // TODO(sinh viên): xem docs/huong-dan-vnpay.md, Bước 5
-  throw new vnpay.NotImplementedError("handleVnpayResult() chưa được viết");
+  // 1. Không tin bất kỳ tham số nào khi chữ ký sai (có thể bị sửa trên thanh địa chỉ)
+  if (!vnpay.verifySignature(query)) return { ...IPN.invalidSignature };
+
+  // 2. Giao dịch phải do chính server tạo ra trước đó
+  const txn = db.prepare("SELECT * FROM payment_transactions WHERE txn_ref = ?").get(String(query.vnp_TxnRef || ""));
+  if (!txn) return { ...IPN.notFound };
+  const orderId = txn.order_id;
+
+  // 3. Số tiền VNPay báo (× 100) phải khớp số tiền đã lưu lúc tạo giao dịch
+  if (Number(query.vnp_Amount) / 100 !== txn.amount) return { ...IPN.invalidAmount, orderId };
+
+  // 4. Mỗi giao dịch chỉ ghi nhận MỘT lần (IPN có thể gọi lại; return URL và IPN cùng gọi hàm này)
+  if (txn.status !== "pending") return { ...IPN.alreadyConfirmed, orderId, success: txn.status === "success" };
+
+  // 5. Ghi kết quả. Thành công chỉ khi CẢ HAI mã đều "00"
+  const success = query.vnp_ResponseCode === "00" && query.vnp_TransactionStatus === "00";
+  const now = nowIso();
+  transaction(() => {
+    db.prepare(
+      "UPDATE payment_transactions SET status = ?, response_code = ?, transaction_no = ?, bank_code = ?, pay_date = ?, updated_at = ? WHERE id = ? AND status = 'pending'"
+    ).run(
+      success ? "success" : "failed",
+      String(query.vnp_ResponseCode || ""),
+      String(query.vnp_TransactionNo || ""),
+      String(query.vnp_BankCode || ""),
+      String(query.vnp_PayDate || ""),
+      now,
+      txn.id
+    );
+    if (success) {
+      // Đơn đã trả rồi (hiếm: khách trả 2 lần) thì giữ nguyên thời điểm trả đầu tiên
+      db.prepare("UPDATE orders SET payment_status = 'paid', paid_at = COALESCE(paid_at, ?), updated_at = ? WHERE id = ?").run(now, now, orderId);
+    }
+    // Thất bại (khách hủy mã 24, hết hạn...): KHÔNG đổi đơn → vẫn 'unpaid', khách bấm "Thanh toán lại"
+  });
+
+  // 6. Báo VNPay đã nhận kết quả
+  return { ...IPN.ok, orderId, success };
 }
 
 module.exports = { IPN, createVnpayPayment, handleVnpayResult, clientIp, newTxnRef };

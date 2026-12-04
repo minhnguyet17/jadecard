@@ -21,8 +21,12 @@ require("./config"); // đọc file .env trước khi lấy VNPAY_TMN_CODE / VNP
 const VNPAY = {
   tmnCode: process.env.VNPAY_TMN_CODE || "",
   hashSecret: process.env.VNPAY_HASH_SECRET || "",
-  payUrl: process.env.VNPAY_URL || "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
-  returnUrl: process.env.VNPAY_RETURN_URL || "http://localhost:5500/api/payments/vnpay/return",
+  payUrl:
+    process.env.VNPAY_URL ||
+    "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html",
+  returnUrl:
+    process.env.VNPAY_RETURN_URL ||
+    "http://localhost:5500/api/payments/vnpay/return",
   version: "2.1.0",
   expireMinutes: 15, // khách có 15 phút để trả tiền trên trang VNPay
 };
@@ -36,52 +40,93 @@ function formatVnDate(date = new Date()) {
   const vn = new Date(date.getTime() + 7 * 60 * 60 * 1000); // dịch sang giờ VN rồi đọc bằng getUTC*
   const pad = (n) => String(n).padStart(2, "0");
   return (
-    vn.getUTCFullYear() + pad(vn.getUTCMonth() + 1) + pad(vn.getUTCDate()) +
-    pad(vn.getUTCHours()) + pad(vn.getUTCMinutes()) + pad(vn.getUTCSeconds())
+    vn.getUTCFullYear() +
+    pad(vn.getUTCMonth() + 1) +
+    pad(vn.getUTCDate()) +
+    pad(vn.getUTCHours()) +
+    pad(vn.getUTCMinutes()) +
+    pad(vn.getUTCSeconds())
   );
 }
 
-// "Ký hiệu cho phần còn thiếu": hàm nào chưa viết sẽ báo lỗi này, server đổi thành thông báo
-// "Module VNPay chưa được cài đặt" thay vì sập.
+// Lỗi dành cho phần chưa cài đặt (giữ lại để route báo "chưa cài đặt" thay vì lỗi 500 nếu sau này
+// thêm cổng thanh toán mới).
 class NotImplementedError extends Error {}
 
+// Mã hóa giá trị theo kiểu form (giống VNPay): encodeURIComponent rồi đổi dấu cách "%20" thành "+"
+function encodeValue(value) {
+  return encodeURIComponent(String(value)).replace(/%20/g, "+");
+}
+
 // ----------------------------------------------------------------------
-// BƯỚC 1 (sinh viên): chuỗi dữ liệu để ký
+// BƯỚC 1: chuỗi dữ liệu để ký
 //   params: đối tượng { vnp_Amount: "1000000", vnp_Command: "pay", ... } (giá trị là chuỗi)
 //   Trả về: "vnp_Amount=1000000&vnp_Command=pay&..." — tên tăng dần, giá trị mã hóa URL,
 //           khoảng trắng thành "+"; bỏ qua vnp_SecureHash và vnp_SecureHashType nếu có.
+//   Vì sao sắp xếp? Server và VNPay phải tạo ra CÙNG MỘT chuỗi thì chữ ký mới khớp.
 // ----------------------------------------------------------------------
 function signData(params) {
-  // TODO(sinh viên): xem docs/huong-dan-vnpay.md, Bước 1
-  throw new NotImplementedError("signData() chưa được viết");
+  return Object.keys(params)
+    .filter((key) => key !== "vnp_SecureHash" && key !== "vnp_SecureHashType")
+    .sort()
+    .map((key) => key + "=" + encodeValue(params[key]))
+    .join("&");
 }
 
 // ----------------------------------------------------------------------
-// BƯỚC 2 (sinh viên): chữ ký HMAC-SHA512 (hex) của chuỗi signData(params) với VNPAY.hashSecret
+// BƯỚC 2: chữ ký HMAC-SHA512 (hex) của chuỗi signData(params) với VNPAY.hashSecret
 // ----------------------------------------------------------------------
 function sign(params) {
-  // TODO(sinh viên): xem docs/huong-dan-vnpay.md, Bước 2
-  throw new NotImplementedError("sign() chưa được viết");
+  return crypto
+    .createHmac("sha512", VNPAY.hashSecret)
+    .update(Buffer.from(signData(params), "utf-8"))
+    .digest("hex");
 }
 
 // ----------------------------------------------------------------------
-// BƯỚC 3 (sinh viên): URL chuyển khách sang trang thanh toán VNPay
+// BƯỚC 3: URL chuyển khách sang trang thanh toán VNPay
 //   { txnRef, amount (VND), orderInfo, ipAddr, now (Date) } → "https://sandbox.vnpayment.vn/...?...&vnp_SecureHash=..."
 //   Lưu ý: vnp_Amount = số tiền × 100 (VNPay tính theo đơn vị nhỏ nhất).
 // ----------------------------------------------------------------------
 function buildPaymentUrl({ txnRef, amount, orderInfo, ipAddr, now = new Date() }) {
-  // TODO(sinh viên): xem docs/huong-dan-vnpay.md, Bước 3
-  throw new NotImplementedError("buildPaymentUrl() chưa được viết");
+  const expireAt = new Date(now.getTime() + VNPAY.expireMinutes * 60 * 1000);
+  const params = {
+    vnp_Version: VNPAY.version,
+    vnp_Command: "pay",
+    vnp_TmnCode: VNPAY.tmnCode,
+    vnp_Amount: String(Math.round(amount * 100)),
+    vnp_CurrCode: "VND",
+    vnp_TxnRef: txnRef,
+    vnp_OrderInfo: orderInfo,
+    vnp_OrderType: "other",
+    vnp_Locale: "vn",
+    vnp_ReturnUrl: VNPAY.returnUrl,
+    vnp_IpAddr: ipAddr,
+    vnp_CreateDate: formatVnDate(now),
+    vnp_ExpireDate: formatVnDate(expireAt),
+  };
+  return VNPAY.payUrl + "?" + signData(params) + "&vnp_SecureHash=" + sign(params);
 }
 
 // ----------------------------------------------------------------------
-// BƯỚC 4 (sinh viên): kiểm tra chữ ký của bộ tham số VNPay gửi về (return URL / IPN)
+// BƯỚC 4: kiểm tra chữ ký của bộ tham số VNPay gửi về (return URL / IPN)
 //   query: đối tượng req.query (có vnp_SecureHash) → true nếu chữ ký đúng
 //   So sánh bằng crypto.timingSafeEqual để không lộ thông tin qua thời gian so sánh.
 // ----------------------------------------------------------------------
 function verifySignature(query) {
-  // TODO(sinh viên): xem docs/huong-dan-vnpay.md, Bước 4
-  throw new NotImplementedError("verifySignature() chưa được viết");
+  const received = String(query.vnp_SecureHash || "").toLowerCase();
+  const expected = sign(query);
+  if (received.length !== expected.length) return false; // timingSafeEqual cần 2 chuỗi dài bằng nhau
+  return crypto.timingSafeEqual(Buffer.from(received), Buffer.from(expected));
 }
 
-module.exports = { VNPAY, isConfigured, formatVnDate, signData, sign, buildPaymentUrl, verifySignature, NotImplementedError };
+module.exports = {
+  VNPAY,
+  isConfigured,
+  formatVnDate,
+  signData,
+  sign,
+  buildPaymentUrl,
+  verifySignature,
+  NotImplementedError,
+};

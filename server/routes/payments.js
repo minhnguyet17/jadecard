@@ -23,7 +23,7 @@ router.post("/payments/vnpay/create", requireLogin, (req, res) => {
   res.json({ payUrl });
 });
 
-// Gọi handleVnpayResult; phần sinh viên chưa viết xong thì báo rõ thay vì lỗi 500
+// Gọi handleVnpayResult; nếu module chưa cài đặt (NotImplementedError) thì báo rõ thay vì lỗi 500
 function runHandler(query) {
   try {
     return p.handleVnpayResult(query);

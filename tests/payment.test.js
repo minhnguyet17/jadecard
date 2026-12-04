@@ -2,9 +2,7 @@
 // KIỂM THỬ MODULE THANH TOÁN VNPAY (server/vnpay.js, server/payments.js)
 // Chạy: npm test   (hoặc riêng file này: node --test tests/payment.test.js)
 //
-// Các test đang đánh dấu { todo } vì phần lõi VNPay do sinh viên viết (docs/huong-dan-vnpay.md).
-// Test "todo" vẫn chạy và in kết quả, nhưng chưa đạt thì KHÔNG làm cả bộ test thất bại.
-// Viết xong bước nào thì xóa chữ "todo" của test bước đó để nó thành test bắt buộc.
+// Kiểm tra: ký dữ liệu, tạo URL, kiểm tra chữ ký, xử lý IPN / Return URL (docs/huong-dan-vnpay.md).
 // ======================================================================
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -27,7 +25,6 @@ const vnpay = require("../server/vnpay");
 
 seedDatabase();
 
-const TODO = "Sinh viên cài đặt theo docs/huong-dan-vnpay.md";
 
 // Bộ tham số mẫu và chữ ký đúng (tính sẵn theo thuật toán của VNPay)
 const SAMPLE = {
@@ -109,7 +106,7 @@ async function newVnpayPayment(client) {
   return { order: placed.data.order, txnRef: url.searchParams.get("vnp_TxnRef"), payUrl: created.data.payUrl };
 }
 
-// Bộ tham số VNPay gửi về (giả lập), ký bằng sign() của sinh viên
+// Bộ tham số VNPay gửi về (giả lập), ký bằng sign()
 function vnpayCallback({ txnRef, amount, responseCode = "00", transactionStatus = "00" }) {
   const params = {
     vnp_Amount: String(amount * 100),
@@ -131,16 +128,16 @@ function vnpayCallback({ txnRef, amount, responseCode = "00", transactionStatus 
 const query = (params) => "?" + new URLSearchParams(params).toString();
 
 // ---------- Bước 1–4: server/vnpay.js ----------
-test("PAY-01 signData(): sắp xếp tên tăng dần, mã hóa giá trị (khoảng trắng → +), bỏ vnp_SecureHash", { todo: TODO }, () => {
+test("PAY-01 signData(): sắp xếp tên tăng dần, mã hóa giá trị (khoảng trắng → +), bỏ vnp_SecureHash", () => {
   assert.equal(vnpay.signData(SAMPLE), SAMPLE_DATA);
   assert.equal(vnpay.signData({ ...SAMPLE, vnp_SecureHash: "abc", vnp_SecureHashType: "HmacSHA512" }), SAMPLE_DATA);
 });
 
-test("PAY-02 sign(): HMAC-SHA512 hex với khóa bí mật", { todo: TODO }, () => {
+test("PAY-02 sign(): HMAC-SHA512 hex với khóa bí mật", () => {
   assert.equal(vnpay.sign(SAMPLE), SAMPLE_HASH);
 });
 
-test("PAY-03 buildPaymentUrl(): đủ tham số bắt buộc, số tiền × 100, giờ VN, có chữ ký đúng", { todo: TODO }, () => {
+test("PAY-03 buildPaymentUrl(): đủ tham số bắt buộc, số tiền × 100, giờ VN, có chữ ký đúng", () => {
   const now = new Date("2026-12-02T08:30:45.000Z"); // 15:30:45 giờ VN
   const url = new URL(vnpay.buildPaymentUrl({ txnRef: "JC12TABC", amount: 324000, orderInfo: "Thanh toan don hang DH-00012", ipAddr: "127.0.0.1", now }));
   assert.equal(url.origin + url.pathname, vnpay.VNPAY.payUrl);
@@ -154,7 +151,7 @@ test("PAY-03 buildPaymentUrl(): đủ tham số bắt buộc, số tiền × 100
   assert.equal(p.vnp_SecureHash, SAMPLE_HASH);
 });
 
-test("PAY-04 verifySignature(): đúng → true; sửa số tiền, thiếu chữ ký → false", { todo: TODO }, () => {
+test("PAY-04 verifySignature(): đúng → true; sửa số tiền, thiếu chữ ký → false", () => {
   const signed = { ...SAMPLE, vnp_SecureHash: SAMPLE_HASH };
   assert.equal(vnpay.verifySignature(signed), true);
   assert.equal(vnpay.verifySignature({ ...signed, vnp_Amount: "100" }), false);
@@ -163,7 +160,7 @@ test("PAY-04 verifySignature(): đúng → true; sửa số tiền, thiếu ch�
 });
 
 // ---------- Bước 5: server/payments.js → handleVnpayResult ----------
-test("PAY-05 IPN thành công: đơn chuyển Đã thanh toán; gọi lại lần 2 không xử lý lại", { todo: TODO }, async () => {
+test("PAY-05 IPN thành công: đơn chuyển Đã thanh toán; gọi lại lần 2 không xử lý lại", async () => {
   const client = await loggedIn("kenjiro@example.com");
   const { order, txnRef } = await newVnpayPayment(client);
   const params = vnpayCallback({ txnRef, amount: order.total });
@@ -180,7 +177,7 @@ test("PAY-05 IPN thành công: đơn chuyển Đã thanh toán; gọi lại lầ
   assert.equal(again.data.RspCode, "02");
 });
 
-test("PAY-06 IPN bị giả mạo: sai chữ ký → 97, sai số tiền → 04, mã giao dịch lạ → 01; đơn vẫn chưa thanh toán", { todo: TODO }, async () => {
+test("PAY-06 IPN bị giả mạo: sai chữ ký → 97, sai số tiền → 04, mã giao dịch lạ → 01; đơn vẫn chưa thanh toán", async () => {
   const client = await loggedIn("son@example.com");
   const { order, txnRef } = await newVnpayPayment(client);
   const good = vnpayCallback({ txnRef, amount: order.total });
@@ -191,7 +188,7 @@ test("PAY-06 IPN bị giả mạo: sai chữ ký → 97, sai số tiền → 04,
   assert.equal(db.prepare("SELECT payment_status FROM orders WHERE id = ?").get(order.id).payment_status, "unpaid");
 });
 
-test("PAY-07 Return URL khách hủy (mã 24): giao dịch thất bại, đơn chưa thanh toán, khách thanh toán lại được", { todo: TODO }, async () => {
+test("PAY-07 Return URL khách hủy (mã 24): giao dịch thất bại, đơn chưa thanh toán, khách thanh toán lại được", async () => {
   const client = await loggedIn("bao@example.com");
   const { order, txnRef } = await newVnpayPayment(client);
   const back = await client.get("/api/payments/vnpay/return" + query(vnpayCallback({ txnRef, amount: order.total, responseCode: "24", transactionStatus: "02" })));
