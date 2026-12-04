@@ -13,6 +13,7 @@
 - **Toàn bộ code của website**, gồm cả thanh toán VNPay. Bộ kiểm thử tự động cho **50/50 ca đạt**.
 - **Tài liệu dự án:** README, CHANGELOG, báo cáo kiểm thử, phân tích đối thủ, nhật ký dùng AI.
 - **Bài thuyết trình 17 slide** có ghi chú lời nói: `docs/thuyet-trinh/JadeCard-thuyet-trinh.pptx`.
+- **Bản nháp báo cáo Word** `NhomXYZ.docx` (khoảng 46 trang, đủ cấu trúc §10): được gửi kèm riêng, **không để trên GitHub** (repo công khai, để bản nháp ở đó dễ bị máy kiểm tra đạo văn tính trùng).
 - **Website online:** https://jadecard.onrender.com. Tài khoản **Render** và **VNPay sandbox** đều đã đăng ký bằng **email của bạn**: đăng nhập bằng email đó (hoặc "Quên mật khẩu" để đặt lại).
 
 ### Việc còn lại (làm theo thứ tự)
@@ -24,7 +25,7 @@
 | 3 | Kiểm tra cấu hình Render và VNPay | 10 phút | Thanh toán chạy trên bản online |
 | 4 | Thử thanh toán và chụp màn hình | 20 phút | Ảnh có ngày giờ cho báo cáo |
 | 5 | Điền slide | 10 phút | Không còn chỗ `[...]` |
-| 6 | Viết báo cáo Word | 1–2 ngày | File `NhomXYZ.docx` |
+| 6 | Hoàn thiện báo cáo Word (đã có bản nháp) | 3–4 giờ | File `NhomXYZ.docx` hoàn chỉnh |
 | 7 | Chuẩn bị bảo vệ | 1 buổi | Demo trơn tru dưới 1 phút mở máy |
 
 **1. Chạy web trên máy**
@@ -78,7 +79,16 @@ Chụp màn hình từng bước, ảnh phải **thấy ngày giờ** (đề yê
 - Trang 15, ô "Sinh viên": ghi **đúng** phần bạn tự làm (ví dụ: chạy và kiểm thử thật, cấu hình VNPay, viết báo cáo, thuyết trình…).
 - Mỗi slide có sẵn **ghi chú lời nói** ở khung Notes bên dưới: đọc theo đó là đủ 12–15 phút.
 
-**6. Viết báo cáo Word** (tên file và tên bài nộp: `NhomXYZ.docx`, ví dụ `Nhom01.docx`; sai tên −1 điểm, sai định dạng −2 điểm)
+**6. Hoàn thiện báo cáo Word** (tên file và tên bài nộp: `NhomXYZ.docx`, ví dụ `Nhom01.docx`; sai tên −1 điểm, sai định dạng −2 điểm)
+
+Bản nháp đã có đủ nội dung theo bảng dưới. Việc còn lại:
+- Đổi tên file theo tên nhóm.
+- Điền mọi chỗ `[...]`: bìa, bảng đánh giá mức độ tham gia (cột "Sinh viên"), kết quả thử VNPay, link Drive, cột "Sinh viên kiểm tra" ở Phụ lục G.
+- Thay các dòng tô vàng `[CHÈN HÌNH: …]` bằng ảnh chụp có ngày giờ.
+- Xóa các đoạn "Ghi chú cho người hoàn thiện…", nhấn chuột phải vào Mục lục → Update Field.
+- Format theo chuẩn của trường và kiểm tra đạo văn dưới 20%.
+
+Bảng nguồn nội dung (để đối chiếu khi sửa):
 
 | Phần (theo §10 quy định) | Lấy nội dung từ |
 |---|---|
@@ -119,6 +129,7 @@ Có thể nhờ AI soạn từng chương từ các file trên. Bạn đọc l�
 - **Bí mật:** khóa VNPay chỉ nằm trong `.env` (đã có trong `.gitignore`) hoặc biến env trên Render. Không bao giờ commit, không dán vào báo cáo hay slide.
 - **Render và VNPay:** cả hai đã đăng ký bằng email của người dùng. Service `jadecard` đã deploy bằng Blueprint `render.yaml`, link https://jadecard.onrender.com, tự deploy lại mỗi khi push lên `main`. Gói free: CSDL SQLite và ảnh tải lên mất khi restart, server tự nạp lại dữ liệu mẫu; SMTP bị chặn. Chỉ cần kiểm tra biến env và IPN URL (Phần A, bước 3).
 - **Slide:** file `.pptx` sửa trực tiếp được. Chỉ còn các chỗ `[...]` ở slide 1 và 15.
-- **Báo cáo Word:** theo bảng ở Phần A bước 6 (cấu trúc §10 của file quy định đồ án). Chương 3 quan trọng nhất: mỗi chức năng có mô tả, requirement, design, CSDL, flow, code, giải thích, before/after, testing, AI. Dùng ảnh chụp thật có ngày giờ; không trình bày nội dung AI tạo như minh chứng khi chưa kiểm chứng.
+- **Sự thật về chức năng:** trang Check thẻ (`check-card.html`) mới là giao diện, **chưa có OCR**; tra giá thật làm qua tìm thẻ trên TCGdex (`js/card-service.js`, dùng ở Bộ sưu tập và Đăng tin ký gửi). "Thu mua" (bán đứt cho shop) **chưa làm**, được thay bằng Ký gửi tại cửa hàng. Báo cáo và slide đã ghi đúng như vậy; đừng viết khác.
+- **Báo cáo Word:** người dùng có bản nháp `NhomXYZ.docx` (không có trong repo). Bản nháp đã theo đúng cấu trúc §10 của file quy định đồ án; việc của bạn là hoàn thiện như Phần A bước 6 và format. Chương 3 quan trọng nhất: mỗi chức năng có mô tả, requirement, design, CSDL, flow, code, giải thích, before/after, testing, AI. Dùng ảnh chụp thật có ngày giờ; không trình bày nội dung AI tạo như minh chứng khi chưa kiểm chứng.
 - **Trung thực:** bảng phân công phải khớp `AI_USAGE_LOG.md`. Không ghi người dùng tự viết phần AI viết; không sửa hay lùi ngày commit; mỗi lần AI hỗ trợ mới thì thêm một mục vào `AI_USAGE_LOG.md`.
 - **Ôn bảo vệ:** dùng `docs/huong-dan-vnpay.md` mục 10 và các bài tập sửa code trong đó. Cho người dùng tự sửa thử trên máy rồi chạy `npm test`.

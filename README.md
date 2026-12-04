@@ -60,7 +60,7 @@ Cách chia nhỏ công việc cho một người được trình bày trong [PRO
 | Tương tác | **JavaScript thuần** (không framework) | Buổi 3 |
 | Hiệu ứng trang chủ | **three.js r159** | Thẻ Charizard 3D; nếu trình duyệt không hỗ trợ WebGL thì tự quay về ảnh tĩnh |
 | Lưu trữ phía trình duyệt | localStorage (khóa `cart`) | Giỏ hàng (Buổi 3), bộ sưu tập khi chưa đăng nhập (giai đoạn sau) |
-| OCR | **Tesseract.js** | Chạy ngay trên trình duyệt, miễn phí, không cần server |
+| OCR | **Tesseract.js** (dự kiến) | **Chưa lập trình**: trang Check thẻ mới có giao diện; tra giá hiện làm bằng tìm thẻ theo tên / số thẻ trên TCGdex |
 | Dữ liệu thẻ và giá | **TCGdex API** (giá TCGplayer theo biến thể) | Đã kiểm tra ngày 07/11/2026: miễn phí, không cần key, cho phép gọi từ trình duyệt. Không dùng pokemontcg.io vì dịch vụ đã ngừng phát triển. Dự phòng: file giá mẫu (JSON) có nhãn "Dữ liệu mô phỏng". |
 | Backend | **Node.js (≥ 22.13) + Express 5** | Phục vụ web tĩnh và API `/api/...` trên cùng cổng 5500. Chốt ngày 09/11/2026 (Q1, kế hoạch cộng đồng) |
 | CSDL | **SQLite** qua module có sẵn `node:sqlite` | Một file `data/jadecard.db`, tự tạo kèm dữ liệu mẫu khi chạy lần đầu |

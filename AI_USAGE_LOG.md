@@ -451,3 +451,30 @@ Hoàn tất phương thức thanh toán online bắt buộc: ký dữ liệu, t�
 
 ### Người kiểm tra
 *(Sinh viên điền sau khi thanh toán thử bằng thẻ NCB sandbox trên web đã deploy.)*
+
+---
+
+## Lần sử dụng 14: Soạn bản nháp báo cáo Word và slide thuyết trình
+
+### Công cụ
+Claude Code (Claude Opus 5.5, Anthropic), 04/12/2026.
+
+### Mục tiêu
+Soạn bản nháp báo cáo `NhomXYZ.docx` theo cấu trúc mục 10 của quy định đồ án, và bài thuyết trình 17 slide.
+
+### Prompt chính
+- "À bài còn 1 file word, bạn hãy hỗ trợ nhé"; "hãy soạn nội dung, đừng format quá nhiều"; "Theo chuẩn của PDF luôn nhé".
+
+### Kết quả đề xuất (AI viết)
+- Bản nháp báo cáo (khoảng 46 trang): bìa, bảng đánh giá mức độ tham gia (để trống phần sinh viên), mục lục, 5 chương, tài liệu tham khảo APA 7, phụ lục A–H. Nội dung lấy từ tài liệu và mã nguồn trong repo; chỗ cần ảnh hoặc thông tin cá nhân để `[...]`.
+- Slide `docs/thuyet-trinh/JadeCard-thuyet-trinh.pptx` có ghi chú lời nói.
+
+### Phản biện
+1. Khi đối chiếu với mã nguồn, AI phát hiện trang Check thẻ chưa có OCR (chỉ là giao diện) và chức năng thu mua chưa làm; slide bản đầu đã ghi quá lên. Đã sửa slide, báo cáo và README cho đúng hiện trạng.
+2. Khảo sát người chơi (docs/customer-survey.md) chưa thực hiện nên báo cáo ghi là hạn chế, không đưa số liệu.
+
+### Quyết định của nhóm
+*(Sinh viên điền: đã sửa / giữ / bỏ gì trong báo cáo và slide.)*
+
+### Người kiểm tra
+*(Sinh viên điền.)*
