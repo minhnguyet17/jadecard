@@ -1,5 +1,7 @@
 # JadeCard — Cửa hàng thẻ bài Pokémon TCG có "Check thẻ"
 
+> 📌 **Bàn giao 04/12/2026: đọc [GHI-CHU-BAN-GIAO.md](GHI-CHU-BAN-GIAO.md) trước tiên.**
+
 > **jadecard.vn**: "Jade" đọc gần giống "trade" (trao đổi), đồng thời là tên chủ dự án.
 > Đồ án học phần **Phát triển ứng dụng WEB/TMĐT**, nhóm đề tài **A: Website bán hàng chuyên biệt**.
 
