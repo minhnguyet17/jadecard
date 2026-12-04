@@ -3,6 +3,12 @@
 Ghi lại các thay đổi lớn sau khi đã chốt phạm vi (theo quy định đồ án) và tác động của chúng.
 Các giai đoạn trước (Buổi 2, Buổi 3, Cộng đồng đợt 1–2) xem README.md mục 6 và AI_USAGE_LOG.md.
 
+## 04/12/2026: Hoàn tất thanh toán VNPay
+
+| Thay đổi | Lý do | Tác động |
+|---|---|---|
+| Cài đặt phần lõi VNPay: `signData`, `sign`, `buildPaymentUrl`, `verifySignature` (`server/vnpay.js`) và `handleVnpayResult` (`server/payments.js`). AI viết, xem AI_USAGE_LOG.md lần 13 | Hoàn thành phương thức thanh toán online bắt buộc | Bật 7 test PAY-01 → PAY-07: `npm test` = 50/50 đạt. Cần điền `VNPAY_*` (trên máy: `.env`; trên Render: Environment) để chạy thật |
+
 ## 02/12/2026: Bổ sung chức năng bắt buộc theo "Quy định đồ án nhóm, môn Phát triển ứng dụng TMĐT"
 
 | Thay đổi | Lý do | Tác động |
@@ -12,7 +18,7 @@ Các giai đoạn trước (Buổi 2, Buổi 3, Cộng đồng đợt 1–2) xem
 | Tính tiền đơn gom về một chỗ `server/checkout.js`; thêm API xem trước `POST /api/checkout/quote` | Voucher và phí ship phức tạp hơn, không để trình duyệt tự tính | Giỏ hàng hiện số do server tính (khi đã đăng nhập) |
 | Chống CSRF (cookie `csrf` + header `X-CSRF-Token`, kiểm tra Origin) | Đề yêu cầu xử lý CSRF | Mọi POST/PUT/DELETE phải qua `apiRequest()` trong `js/api.js`; client của bộ test cũng gửi mã |
 | Flash sale: cột `products.sale_ends_at` | Đề yêu cầu "slider / flash sale" trên trang chủ | Hết hạn giảm giá thì tự về giá gốc |
-| Khung thanh toán VNPay; phần lõi (`server/vnpay.js`, `handleVnpayResult`) do sinh viên cài đặt | Đề bắt buộc ≥ 1 phương thức thanh toán online | Admin chỉ xác nhận đơn VNPay đã trả tiền |
+| Khung thanh toán VNPay (phần lõi hoàn tất ngày 04/12/2026, xem mục trên) | Đề bắt buộc ≥ 1 phương thức thanh toán online | Admin chỉ xác nhận đơn VNPay đã trả tiền |
 | Trang mới: `account.html`, `payment-result.html`, `admin-vouchers.html` | Đề yêu cầu khách sửa thông tin cá nhân; Admin quản lý voucher / khuyến mãi | |
 
 ## 30/11/2026: Sản phẩm chuyển vào CSDL, khu quản trị

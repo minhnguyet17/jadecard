@@ -1,10 +1,10 @@
 # Báo cáo kiểm thử — Bổ sung theo quy định đồ án TMĐT (Admin, Voucher, Khuyến mãi, Thanh toán, Bảo mật)
 
-- **Ngày kiểm thử:** 30/11/2026 (Admin, danh mục trong CSDL) và 02/12/2026 (voucher, phí ship, flash sale, đánh giá, tài khoản, CSRF, khung VNPay)
+- **Ngày kiểm thử:** 30/11/2026 (Admin, danh mục trong CSDL) và 02/12/2026 (voucher, phí ship, flash sale, đánh giá, tài khoản, CSRF, khung VNPay); 04/12/2026 (lõi VNPay)
 - **Cách chạy:**
   - **API:** `npm test` chạy `tests/api.test.js` và `tests/payment.test.js` (CSDL tạm có dữ liệu mẫu, chạy xong tự xóa).
   - **Giao diện:** Chrome headless qua DevTools Protocol: đăng nhập, mở trang, thao tác (thêm giỏ, nhập voucher, đặt hàng), chụp ảnh ở 1280px và 390px; ghi lỗi JavaScript và kiểm tra tràn ngang (`scrollWidth`).
-- **Kết quả tổng:** **43/43 ca API đạt**; 7 ca VNPay (PAY-01 → PAY-07) ở trạng thái `todo` chờ sinh viên cài đặt phần lõi. Bộ test VNPay đã được kiểm chứng: với một bản cài đặt đúng chuẩn VNPay (dùng tạm, không đưa vào dự án) cả 7 ca đều đạt. Giao diện: không lỗi JavaScript, không tràn ngang ở 1280px và 390px trên 12 trang kiểm tra.
+- **Kết quả tổng:** **50/50 ca đạt** (43 ca API + 7 ca VNPay PAY-01 → PAY-07, chạy ngày 04/12/2026). Thanh toán thật trên VNPay sandbox (thẻ NCB) cần làm thủ công sau khi điền khóa VNPay, xem docs/huong-dan-vnpay.md mục 8. Giao diện: không lỗi JavaScript, không tràn ngang ở 1280px và 390px trên 12 trang kiểm tra.
 
 Loại ca: **CN** chức năng đúng · **DL** dữ liệu sai / biên · **BM** bảo mật / truy cập trái phép · **GH** giới hạn.
 
@@ -23,7 +23,7 @@ Loại ca: **CN** chức năng đúng · **DL** dữ liệu sai / biên · **BM*
 | API-41 | Đánh giá sản phẩm | CN + BM + DL | Chưa mua → 403 và `myState = not_bought`; khách → `guest`; mua và nhận hàng → `can_review`; 6 sao → lỗi; đánh giá được 1 lần (lần 2 → 409); điểm trung bình và số lượt đúng; không lộ email; `products.js` có `ratingCount` | ✅ |
 | API-42 | Tài khoản của tôi | CN + DL + BM | SĐT sai, địa chỉ quá ngắn → lỗi đúng ô; lưu và đọc lại đúng; khách → 401; đổi mật khẩu sai mật khẩu cũ / mật khẩu mới ngắn → lỗi; đổi xong phiên hiện tại vẫn dùng, **thiết bị khác bị đăng xuất**, đăng nhập bằng mật khẩu mới được | ✅ |
 | API-43 | Khung VNPay | BM + CN | Đơn VNPay có `canPay`; người khác tạo thanh toán đơn của mình → 403; đơn COD → 400; chưa cấu hình khóa → `VNPAY_NOT_CONFIGURED`; **Admin không xác nhận được đơn VNPay chưa trả tiền**; người khác xem trạng thái thanh toán → 403 | ✅ |
-| PAY-01 → PAY-07 | Lõi VNPay (sinh viên) | CN + BM | Chuỗi ký, chữ ký HMAC-SHA512, URL thanh toán (×100, giờ VN, hạn 15 phút), kiểm tra chữ ký, IPN thành công / gọi lại lần 2, giả mạo (97 / 04 / 01), khách hủy (24) | ⏳ todo |
+| PAY-01 → PAY-07 | Lõi VNPay | CN + BM | Chuỗi ký, chữ ký HMAC-SHA512, URL thanh toán (×100, giờ VN, hạn 15 phút), kiểm tra chữ ký, IPN thành công / gọi lại lần 2, giả mạo (97 / 04 / 01), khách hủy (24) | ✅ |
 
 ## 2. Kiểm thử giao diện (Chrome headless)
 

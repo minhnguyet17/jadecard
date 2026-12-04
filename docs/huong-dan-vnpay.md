@@ -1,7 +1,12 @@
 # Hướng dẫn làm module thanh toán VNPay (sandbox)
 
-> Phần việc của **sinh viên** trong đồ án JadeCard. Phần khung (API, CSDL, giao diện, bài test) đã có sẵn;
-> bạn viết **phần lõi**: ký dữ liệu, tạo URL thanh toán, kiểm tra chữ ký, xử lý kết quả VNPay trả về.
+> **Trạng thái (04/12/2026): đã cài đặt xong, `npm test` = 50/50 đạt.** Code do AI viết (xem
+> AI_USAGE_LOG.md lần 13). Tài liệu này giữ nguyên dạng "từng bước" để **đọc hiểu và chuẩn bị bảo vệ**:
+> mỗi bước khớp với một hàm đã có trong `server/vnpay.js` / `server/payments.js`. Những chỗ nói "xóa `todo`"
+> đã làm xong. Việc còn lại: điền khóa VNPay (mục 2) và thử thật bằng thẻ test (mục 8).
+
+> Giải thích module thanh toán VNPay của JadeCard, theo đúng thứ tự các hàm trong code:
+> **phần lõi** gồm ký dữ liệu, tạo URL thanh toán, kiểm tra chữ ký, xử lý kết quả VNPay trả về.
 > Đây đúng là những gì đề bài yêu cầu sinh viên phải hiểu: *payment request, payment response,
 > return URL/callback, payment status, xác thực kết quả thanh toán*.
 
@@ -11,16 +16,15 @@
 
 | File | Ai làm | Nội dung |
 |---|---|---|
-| `server/vnpay.js` | **Bạn** | 4 hàm: `signData`, `sign`, `buildPaymentUrl`, `verifySignature` (đang là `TODO`) |
-| `server/payments.js` | **Bạn** (hàm `handleVnpayResult`) | Xử lý kết quả VNPay: kiểm tra chữ ký, số tiền, cập nhật trạng thái |
+| `server/vnpay.js` | Đã viết (AI) | 4 hàm: `signData`, `sign`, `buildPaymentUrl`, `verifySignature` |
+| `server/payments.js` | Đã viết (AI) (hàm `handleVnpayResult`) | Xử lý kết quả VNPay: kiểm tra chữ ký, số tiền, cập nhật trạng thái |
 | `server/payments.js` (`createVnpayPayment`) | Có sẵn | Kiểm tra đơn hợp lệ, tạo dòng giao dịch, gọi `buildPaymentUrl` của bạn |
 | `server/routes/payments.js` | Có sẵn | API `/api/payments/vnpay/create`, `/return`, `/ipn` |
 | `server/schema.sql` | Có sẵn | Bảng `payment_transactions`, cột `payment = 'vnpay'`, `paid_at` |
 | `cart.html`, `orders.html`, `payment-result.html` | Có sẵn | Chọn VNPay, nút "Thanh toán lại", trang kết quả |
 | `tests/payment.test.js` | Có sẵn | 7 bài test PAY-01 → PAY-07 kiểm tra phần bạn viết |
 
-Hiện tại `npm test` báo `todo 7`: 7 bài test đang chờ phần của bạn (không làm hỏng các test khác).
-Làm xong bước nào thì xóa chữ `{ todo: TODO }` của test bước đó để nó thành test bắt buộc.
+Hiện tại `npm test` báo `pass 50`: cả 7 bài test thanh toán đã đạt.
 
 **Ước lượng:** khoảng 60–90 dòng code, 3–5 giờ cả đọc hiểu và thử.
 
@@ -36,13 +40,13 @@ sequenceDiagram
     K->>S: POST /api/orders (payment = vnpay)
     S-->>K: Đơn DH-00012 (chưa thanh toán)
     K->>S: POST /api/payments/vnpay/create
-    Note over S: createVnpayPayment() tạo giao dịch<br/>buildPaymentUrl() ký dữ liệu (BẠN VIẾT)
+    Note over S: createVnpayPayment() tạo giao dịch<br/>buildPaymentUrl() ký dữ liệu (server/vnpay.js)
     S-->>K: payUrl (https://sandbox.vnpayment.vn/...&vnp_SecureHash=...)
     K->>V: Chuyển sang trang VNPay, nhập thẻ test
     V-->>K: Chuyển về Return URL kèm vnp_* (kết quả)
     K->>S: GET /api/payments/vnpay/return?vnp_...
     V->>S: GET /api/payments/vnpay/ipn?vnp_... (máy chủ gọi máy chủ)
-    Note over S: handleVnpayResult() (BẠN VIẾT)<br/>kiểm tra chữ ký → số tiền → ghi nhận 1 lần
+    Note over S: handleVnpayResult() (server/vnpay.js)<br/>kiểm tra chữ ký → số tiền → ghi nhận 1 lần
     S-->>V: { RspCode: "00", Message: "Confirm Success" }
     S-->>K: Chuyển tới payment-result.html
 ```
@@ -76,7 +80,7 @@ khóa bí mật mà chỉ VNPay và server biết, nên sửa bất kỳ ký t�
    VNPAY_HASH_SECRET=<chuỗi bí mật trong email>
    VNPAY_RETURN_URL=http://localhost:5500/api/payments/vnpay/return
    ```
-3. Chạy `npm test` để thấy trạng thái ban đầu: `pass 43`, `todo 7`.
+3. Chạy `npm test`: kết quả phải là `pass 50`, `fail 0`.
 4. Chạy riêng bộ test thanh toán khi làm: `node --test tests/payment.test.js`
 
 ---
@@ -267,17 +271,15 @@ có Persistent Disk (xem chú thích trong `render.yaml`) hoặc thuê VPS.
 
 ## 11. Ghi nhận đóng góp (trung thực)
 
-- **Commit bằng tài khoản GitHub của bạn**, chia nhỏ theo bước, ví dụ:
-  `VNPay: ký dữ liệu HMAC-SHA512 (signData, sign)` → `VNPay: tạo URL thanh toán` →
-  `VNPay: kiểm tra chữ ký` → `VNPay: xử lý kết quả return/IPN` → `VNPay: bật test PAY-01..07`.
-- Trong báo cáo (bảng phân công): ghi rõ module VNPay do bạn viết dựa trên khung và tài liệu này.
-- Trong `AI_USAGE_LOG.md`: ghi đã dùng AI để dựng khung, viết test và tài liệu hướng dẫn; phần lõi
-  `vnpay.js` / `handleVnpayResult` do bạn tự cài đặt.
+- Phần lõi `server/vnpay.js` và `handleVnpayResult` do **AI viết** (AI_USAGE_LOG.md lần 13). Trong bảng
+  phân công của báo cáo, ghi đúng như vậy; phần của sinh viên là đọc hiểu, cấu hình VNPay, kiểm thử thật
+  và những chỗ tự sửa thêm (nếu có).
+- Sửa gì thêm thì commit bằng tài khoản GitHub của mình, ghi rõ nội dung sửa.
 
 ## Checklist hoàn thành
 
 - [ ] Có `vnp_TmnCode`, `vnp_HashSecret` trong `.env` (không commit)
-- [ ] PAY-01 → PAY-07 đạt, đã xóa hết `{ todo: TODO }`; `npm test` = 50 pass
+- [x] PAY-01 → PAY-07 đạt; `npm test` = 50 pass (04/12/2026)
 - [ ] Thanh toán thành công bằng thẻ NCB test; thử cả trường hợp hủy
 - [ ] Ảnh chụp các bước có ngày giờ
 - [ ] (Nếu có link công khai) cấu hình IPN URL và thử IPN

@@ -33,7 +33,7 @@ JadeCard thu mua thẻ hiếm, kiểm định, rồi đăng bán lại dưới d
 |---|---|
 | Mua hàng | Danh sách và chi tiết sản phẩm (hàng nguyên hộp và thẻ lẻ), tìm kiếm, 7 thuộc tính lọc, 8 cách sắp xếp, sản phẩm liên quan, đánh giá sản phẩm, giỏ hàng có gợi ý mua kèm, đặt hàng, theo dõi đơn |
 | Khuyến mãi | Voucher (kiểm tra tồn tại, thời hạn, đối tượng, đơn tối thiểu, số lượt, mức giảm), flash sale có hạn chót, slider sự kiện trên trang chủ |
-| Thanh toán, giao hàng | COD, chuyển khoản, **VNPay sandbox** (module do sinh viên cài đặt, xem [docs/huong-dan-vnpay.md](docs/huong-dan-vnpay.md)); phí ship theo khu vực, miễn phí từ 1.000.000 ₫ |
+| Thanh toán, giao hàng | COD, chuyển khoản, **VNPay sandbox** (giải thích trong [docs/huong-dan-vnpay.md](docs/huong-dan-vnpay.md)); phí ship theo khu vực, miễn phí từ 1.000.000 ₫ |
 | Khách hàng | Tài khoản của tôi (SĐT, địa chỉ mặc định, đổi mật khẩu), sản phẩm đã mua / đã xem, đơn hàng, bộ sưu tập (wishlist "Đang săn") |
 | **Check thẻ (USP)** | Chụp hoặc tải ảnh thẻ → OCR → chọn đúng thẻ và biến thể → xem giá tham khảo quốc tế quy đổi VND và giá thu mua dự kiến |
 | **Bộ sưu tập** | Tab *Đang có* (tổng giá tham khảo), tab *Đang săn* (báo khi shop có hàng), lưu trên trình duyệt |
@@ -128,7 +128,7 @@ jadecard-tcg-shop/
 │   │                       js/data/products.js cho giao diện. Tồn kho trong bảng product_stock
 │   └── db.js, session.js, otp.js, mailer.js, uploads.js, cards.js, ranks.js, validate.js, errors.js, users.js, config.js
 ├── tests/api.test.js     43 ca kiểm thử API tự động (npm test)
-├── tests/payment.test.js 7 ca kiểm thử VNPay (PAY-01 → PAY-07), đánh dấu "todo" tới khi sinh viên cài đặt xong
+├── tests/payment.test.js 7 ca kiểm thử VNPay (PAY-01 → PAY-07)
 ├── render.yaml           Cấu hình deploy lên Render (xem docs/huong-dan-vnpay.md, mục 9)
 ├── CHANGELOG.md          Thay đổi lớn sau khi chốt phạm vi và tác động
 ├── scripts/sync-layout.js Chép header + footer của index.html sang mọi trang (npm run sync:layout)

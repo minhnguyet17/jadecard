@@ -418,7 +418,36 @@ Claude Code (Claude Opus 5.5, Anthropic), 30/11 – 02/12/2026.
 
 ### Quyết định của nhóm
 - Sinh viên tự cài đặt `server/vnpay.js` và `handleVnpayResult` theo hướng dẫn, commit bằng tài khoản của mình.
+  *(Quyết định này đã thay đổi ở Lần 13: AI cài đặt phần lõi VNPay.)*
 - *(Sinh viên điền: các phần đã giữ / sửa / bỏ sau khi tự kiểm tra.)*
 
 ### Người kiểm tra
 *(Sinh viên điền sau khi tự chạy `npm test`, đi hết luồng mua hàng có voucher và thanh toán VNPay sandbox.)*
+
+---
+
+## Lần sử dụng 13: Cài đặt phần lõi thanh toán VNPay
+
+### Công cụ
+Claude Code (Claude Opus 5.5, Anthropic), 04/12/2026.
+
+### Mục tiêu
+Hoàn tất phương thức thanh toán online bắt buộc: ký dữ liệu, tạo URL thanh toán, kiểm tra chữ ký, xử lý kết quả Return URL / IPN.
+
+### Prompt chính
+- "Hãy hoàn thành phần code còn lại trong dự án giúp tôi … hãy hoàn tất, sau đó viết note lại cho 1 agent khác."
+
+### Kết quả đề xuất (AI viết code)
+- `server/vnpay.js`: `signData` (sắp xếp tên, mã hóa giá trị, dấu cách → `+`), `sign` (HMAC-SHA512 hex), `buildPaymentUrl` (13 tham số, số tiền × 100, hạn 15 phút), `verifySignature` (so sánh bằng `crypto.timingSafeEqual`).
+- `server/payments.js` → `handleVnpayResult`: chữ ký → mã giao dịch → số tiền → chỉ ghi nhận một lần → cập nhật giao dịch và đơn trong một transaction.
+- Bật 7 test PAY-01 → PAY-07; `npm test` = 50/50 đạt. Cập nhật README, CHANGELOG, báo cáo kiểm thử, hướng dẫn VNPay.
+
+### Phản biện
+1. Phần lõi VNPay ban đầu dự định để sinh viên tự viết (Lần 12); theo yêu cầu ở lần này, AI viết phần này. Ghi lại đúng như vậy để báo cáo không ghi sai người viết.
+2. Chưa thử thanh toán thật trên VNPay sandbox (cần khóa `VNPAY_TMN_CODE` / `VNPAY_HASH_SECRET` thật); bộ test dùng khóa giả và chữ ký tính theo đúng thuật toán VNPay.
+
+### Quyết định của nhóm
+*(Sinh viên điền: đã đọc hiểu / sửa gì trong phần VNPay.)*
+
+### Người kiểm tra
+*(Sinh viên điền sau khi thanh toán thử bằng thẻ NCB sandbox trên web đã deploy.)*

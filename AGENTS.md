@@ -12,7 +12,7 @@ Dự án do **một sinh viên** thực hiện, trình độ mới học lập t
 - Không tự thêm chức năng thuộc mục "Ngoài phạm vi" hoặc "Nâng cao" (thanh toán online, chatbot, P2P, escrow, nhắn tin riêng, theo dõi / thông báo, đăng nhập mạng xã hội...). Ký gửi chỉ theo mô hình **ký gửi tại cửa hàng** (v2.0): không giữ tiền online, không gửi bưu điện, không lưu số tài khoản của người bán.
 - **Đơn hàng:** giá và tồn kho luôn lấy ở server (bảng `products` + `product_stock`, xem `server/products.js`), không tin giá trình duyệt gửi. Mọi phép tính tiền (tiền hàng, voucher, phí ship, tổng) chỉ ở `server/checkout.js`, dùng chung cho xem trước và đặt hàng. Xác nhận đơn mới trừ kho; hủy đơn hoàn kho đúng một lần (`server/orders.js`).
 - **Bảo mật:** mọi POST/PUT/DELETE qua `apiRequest()` (tự gửi header `X-CSRF-Token`, xem `server/csrf.js`). Chữ từ dữ liệu chèn vào HTML phải qua `escapeHtml()` (Admin sửa được tên / mô tả sản phẩm). Thay đổi cấu trúc bảng cũ thì viết trong `server/migrate.js`, không bắt người dùng `db:reset`.
-- **VNPay:** `server/vnpay.js` và hàm `handleVnpayResult` trong `server/payments.js` là phần sinh viên tự cài đặt (docs/huong-dan-vnpay.md); không viết hộ phần này.
+- **VNPay:** đã cài đặt đầy đủ trong `server/vnpay.js` và `handleVnpayResult` (`server/payments.js`); giải thích từng bước ở docs/huong-dan-vnpay.md. Khi sửa phải giữ nguyên tên / tham số các hàm (route và test gọi trực tiếp) và chạy `npm test` (PAY-01 → PAY-07).
 - Tôn trọng phạm vi của từng buổi học:
   - **Buổi 2:** HTML5 và CSS (viết bằng SCSS, biên dịch ra `css/style.css`). Không viết JavaScript nghiệp vụ.
   - **Buổi 3:** JavaScript thuần và localStorage.
