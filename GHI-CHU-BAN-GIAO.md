@@ -13,15 +13,15 @@
 - **Toàn bộ code của website**, gồm cả thanh toán VNPay. Bộ kiểm thử tự động cho **50/50 ca đạt**.
 - **Tài liệu dự án:** README, CHANGELOG, báo cáo kiểm thử, phân tích đối thủ, nhật ký dùng AI.
 - **Bài thuyết trình 17 slide** có ghi chú lời nói: `docs/thuyet-trinh/JadeCard-thuyet-trinh.pptx`.
-- **Website online:** https://jadecard.onrender.com. Bản này đang chạy trên tài khoản Render của người bàn giao: bạn không sửa được cấu hình và nó có thể bị tắt, nên làm bước 3 để có bản của riêng bạn.
+- **Website online:** https://jadecard.onrender.com. Tài khoản **Render** và **VNPay sandbox** đều đã đăng ký bằng **email của bạn**: đăng nhập bằng email đó (hoặc "Quên mật khẩu" để đặt lại).
 
 ### Việc còn lại (làm theo thứ tự)
 
 | # | Việc | Thời gian | Kết quả cần có |
 |---|---|---|---|
 | 1 | Chạy web trên máy | 15 phút | Mở được http://localhost:5500 |
-| 2 | Đăng ký VNPay sandbox | 10 phút + chờ email | Có Mã website và Chuỗi bí mật |
-| 3 | Đưa web lên Render bằng tài khoản của bạn | 15 phút | Link `https://….onrender.com` của bạn |
+| 2 | Lấy khóa VNPay từ email, điền vào máy | 10 phút | Thanh toán chạy trên máy |
+| 3 | Kiểm tra cấu hình Render và VNPay | 10 phút | Thanh toán chạy trên bản online |
 | 4 | Thử thanh toán và chụp màn hình | 20 phút | Ảnh có ngày giờ cho báo cáo |
 | 5 | Điền slide | 10 phút | Không còn chỗ `[...]` |
 | 6 | Viết báo cáo Word | 1–2 ngày | File `NhomXYZ.docx` |
@@ -35,26 +35,25 @@
 
 Chạy trên máy thì đăng ký tài khoản mới không cần Gmail: mã OTP hiện ngay trên trang.
 
-**2. Đăng ký VNPay sandbox (môi trường thử, không mất tiền thật)**
-1. Vào https://sandbox.vnpayment.vn/devreg/ và điền thông tin. Ô "Địa chỉ website" điền link GitHub của repo, hoặc link Render ở bước 3.
-2. VNPay gửi email có **Mã website (vnp_TmnCode)** và **Chuỗi bí mật (vnp_HashSecret)**. Không đưa hai giá trị này lên GitHub, không dán vào báo cáo.
-3. Trong thư mục `jadecard`, chép file `.env.example` thành file `.env`. Mở `.env` bằng Notepad và điền:
+**2. Lấy khóa VNPay, điền vào máy**
+1. Tìm trong hộp thư của bạn email từ **VNPay sandbox** (sandbox.vnpayment.vn). Email có **Mã website (vnp_TmnCode)** và **Chuỗi bí mật (vnp_HashSecret)**. Không đưa hai giá trị này lên GitHub, không dán vào báo cáo.
+2. Trong thư mục `jadecard`, chép file `.env.example` thành file `.env`. Mở `.env` bằng Notepad và điền:
    ```
    VNPAY_TMN_CODE=<Mã website trong email>
    VNPAY_HASH_SECRET=<Chuỗi bí mật trong email>
    ```
    Dòng `VNPAY_RETURN_URL` giữ nguyên địa chỉ `localhost`. Lưu file rồi tắt và chạy lại `npm start`.
 
-**3. Đưa web lên Render bằng tài khoản của bạn**
-1. Vào https://render.com và đăng nhập bằng GitHub `minhnguyet17`.
-2. Bấm **New + → Blueprint**, chọn repo `jadecard`. Render tự đọc file `render.yaml`.
-3. Render hỏi các biến cần điền:
-   - `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`: như bước 2.
-   - `VNPAY_RETURN_URL`: `https://<tên-của-bạn>.onrender.com/api/payments/vnpay/return`.
-   - `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM`: để trống được. Gói miễn phí của Render chặn gửi email, nên trên bản online khách mới không đăng ký được; tài khoản mẫu vẫn đăng nhập bình thường.
-4. Chờ build xong, mở link `https://<tên-của-bạn>.onrender.com`.
-5. Đăng nhập trang quản lý merchant VNPay sandbox, đặt **IPN URL** = `https://<tên-của-bạn>.onrender.com/api/payments/vnpay/ipn`.
-6. Nếu link khác `jadecard.onrender.com`, nhờ AI đổi link trong slide (trang 1, 14, 17) và trong README.
+**3. Kiểm tra cấu hình Render và VNPay** (web đã deploy sẵn, chỉ cần kiểm tra)
+1. Đăng nhập https://render.com bằng email của bạn, mở service **jadecard** → **Environment**.
+2. Bấm biểu tượng con mắt để xem giá trị và đối chiếu:
+   - `VNPAY_TMN_CODE`, `VNPAY_HASH_SECRET`: khớp với email VNPay, không thừa dấu cách.
+   - `VNPAY_RETURN_URL` = `https://jadecard.onrender.com/api/payments/vnpay/return`.
+
+   Nếu sửa gì thì bấm **Save**, Render tự deploy lại sau vài phút.
+3. Đăng nhập trang quản lý merchant VNPay sandbox bằng email của bạn, kiểm tra **IPN URL** = `https://jadecard.onrender.com/api/payments/vnpay/ipn`.
+4. Không cần điền `SMTP_*`: gói miễn phí của Render chặn gửi email, nên trên bản online khách mới không đăng ký được. Tài khoản mẫu vẫn đăng nhập bình thường; muốn demo đăng ký thì làm trên máy.
+5. Thanh toán trên Render **mới đi hết luồng thật**: VNPay gọi được IPN về server. Trên máy, kết quả được ghi nhận qua Return URL.
 
 **4. Thử thanh toán**
 
@@ -118,7 +117,7 @@ Có thể nhờ AI soạn từng chương từ các file trên. Bạn đọc l�
 - **Người dùng không rành kỹ thuật.** Làm thay các lệnh, hướng dẫn từng bước bấm chuột, giải thích ngắn gọn. Thứ tự việc là Phần A, bước 1 → 7.
 - **Trạng thái:** `npm test` cho 50/50 (43 API + 7 VNPay). Đọc `AGENTS.md` (quy tắc code: JS thuần, SCSS, Express 5, `node:sqlite`, CSRF qua `apiRequest()`, `escapeHtml()`) trước khi sửa. Sửa gì cũng chạy lại `npm test`. Giữ nguyên tên và tham số các hàm trong `server/vnpay.js` và `handleVnpayResult` (`server/payments.js`), vì route và test gọi trực tiếp.
 - **Bí mật:** khóa VNPay chỉ nằm trong `.env` (đã có trong `.gitignore`) hoặc biến env trên Render. Không bao giờ commit, không dán vào báo cáo hay slide.
-- **Render:** dùng Blueprint `render.yaml` (gói free: CSDL SQLite và ảnh tải lên mất khi restart, server tự nạp lại dữ liệu mẫu; SMTP bị chặn). Nếu link mới khác `jadecard.onrender.com`, sửa link ở slide 1, 14, 17 (file pptx), `README.md`, và Phần A của file này.
+- **Render và VNPay:** cả hai đã đăng ký bằng email của người dùng. Service `jadecard` đã deploy bằng Blueprint `render.yaml`, link https://jadecard.onrender.com, tự deploy lại mỗi khi push lên `main`. Gói free: CSDL SQLite và ảnh tải lên mất khi restart, server tự nạp lại dữ liệu mẫu; SMTP bị chặn. Chỉ cần kiểm tra biến env và IPN URL (Phần A, bước 3).
 - **Slide:** file `.pptx` sửa trực tiếp được. Chỉ còn các chỗ `[...]` ở slide 1 và 15.
 - **Báo cáo Word:** theo bảng ở Phần A bước 6 (cấu trúc §10 của file quy định đồ án). Chương 3 quan trọng nhất: mỗi chức năng có mô tả, requirement, design, CSDL, flow, code, giải thích, before/after, testing, AI. Dùng ảnh chụp thật có ngày giờ; không trình bày nội dung AI tạo như minh chứng khi chưa kiểm chứng.
 - **Trung thực:** bảng phân công phải khớp `AI_USAGE_LOG.md`. Không ghi người dùng tự viết phần AI viết; không sửa hay lùi ngày commit; mỗi lần AI hỗ trợ mới thì thêm một mục vào `AI_USAGE_LOG.md`.
